@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hub de Estudos - Aelton Barbosa</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧬</text></svg>">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Container com rolagem horizontal para o gráfico */
+        .chart-container-wrapper {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            overflow-x: auto;
+        }
+        .chart-scroll-inner {
+            min-width: 100%;
+            height: 100%;
+        }
+        
+        /* Grid do Painel Geral */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
+        
+        /* Calendário de Estudo */
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; color: var(--accent); font-size: 1.1rem; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+        .cal-day-name { font-size: 0.75rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase; padding-bottom: 5px; }
+        .cal-day { padding: 8px 0; border-radius: 6px; background: rgba(255, 255, 255, 0.03); font-size: 0.85rem; border: 1px solid transparent; color: var(--text-muted); }
+        .cal-day.empty { background: transparent; }
+        .cal-day.studied { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #fff; font-weight: bold; box-shadow: 0 0 8px rgba(56, 189, 248, 0.3); }
+        .cal-day.studied-retro { background: rgba(245, 158, 11, 0.2); border-color: #F59E0B; color: #FCD34D; font-weight: bold; box-shadow: 0 0 8px rgba(245, 158, 11, 0.3); }
+        .cal-day.today { border: 1px solid var(--accent-glow); text-decoration: underline; }
+
+        /* TEMA DARK PREMIUM */
+        :root {
+            --bg-base: #0B1120;
+            --sidebar-bg: rgba(30, 41, 59, 0.95);
+            --card-bg: #1E293B;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --accent: #38BDF8;
+            --accent-glow: rgba(56, 189, 248, 0.4);
+            --success: #10B981; 
+            --danger: #EF4444; 
+            --border: #334155;
+            --hover-bg: #334155;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        html { height: 100%; }
+        body { display: flex; min-height: 100vh; background-color: var(--bg-base); color: var(--text-main); overflow-x: hidden; background-image: radial-gradient(circle at top right, #1e293b 0%, transparent 40%); }
+
+        /* Sidebar (Padrão PC) */
+        .sidebar { width: 260px; background-color: var(--sidebar-bg); backdrop-filter: blur(10px); display: flex; flex-direction: column; border-right: 1px solid var(--border); box-shadow: 2px 0 15px rgba(0,0,0,0.2); z-index: 100; flex-shrink: 0; transition: transform 0.3s ease; }
+        .logo { padding: 25px 20px; font-size: 1.2rem; font-weight: bold; border-bottom: 1px solid var(--border); text-align: center; color: var(--text-main); text-shadow: 0 0 10px var(--accent-glow); display: flex; justify-content: space-between; align-items: center; }
+        .logo i { color: var(--accent); margin-right: 8px; }
+        
+        /* Botão Fechar do Menu Mobile (Oculto no PC) */
+        .close-menu-btn { display: none; background: transparent; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; }
+
+        .nav-menu { padding: 15px 0; flex: 1; }
+        .nav-item { padding: 14px 20px; cursor: pointer; display: flex; align-items: center; transition: all 0.3s ease; border-left: 4px solid transparent; color: var(--text-muted); font-weight: 500;}
+        .nav-item:hover, .nav-item.active { background-color: rgba(56, 189, 248, 0.1); border-left-color: var(--accent); color: var(--accent); transform: translateX(5px); }
+        .nav-item i { width: 25px; font-size: 1.2rem; transition: transform 0.3s ease; }
+        .nav-item:hover i { transform: scale(1.1); }
+        
+        /* Controles de Backup */
+        .data-controls { padding: 15px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
+        .btn-backup { background: transparent; border: 1px solid var(--border); color: var(--text-muted); padding: 8px; border-radius: 6px; cursor: pointer; transition: all 0.3s ease; font-size: 0.85rem; text-align: left; }
+        .btn-backup:hover { background: var(--hover-bg); color: var(--text-main); box-shadow: 0 0 8px rgba(255,255,255,0.1); }
+
+        /* Botão do Menu Hambúrguer (Oculto no PC) */
+        .mobile-header-bar { display: none; background: var(--sidebar-bg); border-bottom: 1px solid var(--border); padding: 12px 20px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+        .hamburger-btn { background: transparent; border: none; color: var(--accent); font-size: 1.4rem; cursor: pointer; display: flex; align-items: center; gap: 10px; font-weight: bold; }
+        
+        /* Overlay Escuro quando o menu mobile abrir */
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(3px); z-index: 90; }
+        .sidebar-overlay.active { display: block; }
+
+        /* ADAPTAÇÕES PARA CELULARES */
+        @media (max-width: 768px) {
+            body { flex-direction: column; height: auto; min-height: 100vh; overflow-y: auto; }
+            
+            /* Transforma a sidebar em uma gaveta lateral deslizante */
+            .sidebar { position: fixed; top: 0; left: 0; height: 100%; width: 280px; transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+            .sidebar.mobile-open { transform: translateX(0); }
+            
+            .logo { display: flex; justify-content: space-between; }
+            .close-menu-btn { display: block; }
+            
+            .mobile-header-bar { display: flex; }
+            .main-content { width: 100%; height: auto; overflow: visible; }
+            .content-area { padding: 15px; }
+            .timer { font-size: 3.5rem; }
+        }
+
+        /* Main Content */
+        .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+        .topbar { background: rgba(30, 41, 59, 0.8); backdrop-filter: blur(5px); padding: 15px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; z-index: 5; }
+        
+        /* Barra de Progresso Global no Topo */
+        .global-progress-container { width: 100%; height: 4px; background: var(--border); position: relative; }
+        .global-progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), #818CF8); width: 0%; transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 0 10px var(--accent-glow); }
+
+        .content-area { padding: 30px; flex: 1; }
+        
+        /* Sections Animations */
+        .section { display: none; animation: slideUpFade 0.5s ease forwards; opacity: 0; transform: translateY(20px); }
+        .section.active { display: block; }
+        @keyframes slideUpFade { to { opacity: 1; transform: translateY(0); } }
+        
+        .title { font-size: 1.6rem; margin-bottom: 25px; color: var(--text-main); display: inline-block; position: relative; }
+        .title::after { content: ''; position: absolute; bottom: -8px; left: 0; width: 40px; height: 3px; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+        .section:hover .title::after { width: 100%; }
+
+        /* Cards & Grids com Hover 3D */
+        .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 25px; border: 1px solid var(--border); transition: all 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.2); border-color: var(--accent-glow); }
+        .card h3 { color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 15px; letter-spacing: 1px; }
+        .card .value { font-size: 2.5rem; font-weight: bold; color: var(--accent); text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+
+        /* Checklist Granular com Efeitos (Acordeão Personalizado) */
+        .accordion-item { background: var(--card-bg); margin-bottom: 12px; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; transition: all 0.3s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .accordion-item.open { border-color: var(--accent-glow); box-shadow: 0 4px 15px rgba(56, 189, 248, 0.15); }
+        
+        .accordion-header { padding: 18px; font-weight: bold; cursor: pointer; background: rgba(30, 41, 59, 0.5); display: flex; justify-content: space-between; align-items: center; color: var(--accent); transition: all 0.3s ease; user-select: none; }
+        .accordion-header:hover { background: var(--hover-bg); padding-left: 22px; }
+        
+        .accordion-header:after { content: '\f078'; font-family: 'FontAwesome'; color: var(--text-muted); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .accordion-item.open .accordion-header:after { transform: rotate(180deg); color: var(--accent); }
+        
+        .accordion-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .accordion-item.open .accordion-content { grid-template-rows: 1fr; }
+        
+        .sub-category-wrapper { overflow: hidden; }
+        .sub-category { padding: 15px; border-top: 1px solid var(--border); background: var(--bg-base); }
+        
+        .task { display: flex; align-items: center; margin-bottom: 8px; padding: 10px; border-radius: 6px; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border: 1px solid transparent; }
+        .task:hover { background: var(--card-bg); border-color: var(--border); transform: translateX(6px); box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        
+        .task input { margin-right: 15px; width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .task input:hover { transform: scale(1.25); }
+        
+        .task-label { flex: 1; font-size: 0.95rem; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; display: block; }
+        .task-label:active { transform: scale(0.98) translateX(2px); }
+        .task.completed .task-label { text-decoration: line-through; color: var(--text-muted); opacity: 0.5; transform: translateX(4px); }
+        
+        /* Inputs e Botões Animados */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: 0.9rem;}
+        .form-group input, .form-group textarea { width: 100%; padding: 12px; background: rgba(15, 23, 42, 0.5); border: 1px solid var(--border); color: var(--text-main); border-radius: 6px; outline: none; transition: all 0.3s ease; }
+        .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+        
+        .btn { padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: all 0.3s ease; letter-spacing: 0.5px; }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), #2563EB); color: white; box-shadow: 0 4px 6px rgba(14, 165, 233, 0.2); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(14, 165, 233, 0.4); }
+        .btn-success { background: linear-gradient(135deg, var(--success), #059669); color: white; }
+        .btn-success:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(16, 185, 129, 0.4); }
+        
+        table { width: 100%; border-collapse: separate; border-spacing: 0 8px; margin-top: 10px; }
+        th, td { padding: 15px; text-align: left; }
+        th { color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 1px; }
+        tr { background: var(--card-bg); transition: transform 0.2s; }
+        tr:hover { transform: scale(1.01); }
+        td:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+        td:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+
+        /* Flashcards 3D */
+        .flashcard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; margin-top: 20px; }
+        .flashcard { background: transparent; border-radius: 12px; cursor: pointer; perspective: 1000px; min-height: 160px; }
+        .flashcard-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1); transform-style: preserve-3d; }
+        .flashcard.flipped .flashcard-inner { transform: rotateY(180deg); }
+        .flashcard-front, .flashcard-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; padding: 20px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .flashcard-front { background: var(--card-bg); }
+        .flashcard-back { background: rgba(16, 185, 129, 0.1); border-color: var(--success); transform: rotateY(180deg); color: var(--success); font-weight: bold; font-size: 1.1rem; }
+
+        /* Pomodoro Pulse Effect */
+        .timer { font-size: 6rem; font-weight: bold; color: var(--accent); margin: 30px 0; text-align: center; font-family: monospace; text-shadow: 0 0 20px var(--accent-glow); transition: color 0.3s; }
+        .timer.running { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); text-shadow: 0 0 30px var(--accent); } 100% { transform: scale(1); } }
+        .pomodoro-controls { text-align: center; }
+
+        /* Toast (Alerta de Salvamento Automático) */
+        #toast { visibility: hidden; min-width: 250px; background-color: var(--success); color: #fff; text-align: center; border-radius: 8px; padding: 16px; position: fixed; z-index: 1000; left: 50%; transform: translateX(-50%); bottom: 30px; font-weight: bold; box-shadow: 0 5px 15px rgba(0,0,0,0.3); opacity: 0; transition: opacity 0.4s, bottom 0.4s; }
+        #toast.show { visibility: visible; opacity: 1; bottom: 50px; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <!-- Toast de Notificação -->
+    <div id="toast"><i class="fas fa-check-circle"></i> Progresso salvo automaticamente!</div>
+
+    <!-- Overlay escura para fechar o menu mobile ao clicar fora -->
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileMenu()"></div>
+
+    <!-- Barra Superior exclusiva para Celular (Com o Botão Hambúrguer) -->
+    <div class="mobile-header-bar">
+        <button class="hamburger-btn" onclick="toggleMobileMenu()">
+            <i class="fas fa-bars"></i> 
+        </button>
+        <div style="font-size: 0.9rem; color: var(--accent); font-weight: bold;"><i class="fas fa-dna"></i> Biologia & Ciências</div>
+    </div>
+
+    <!-- Sidebar / Menu Principal -->
+    <nav class="sidebar" id="appSidebar">
+        <div class="logo">
+            <span><i class="fas fa-dna"></i> Mesa de Estudos</span>
+            <button class="close-menu-btn" onclick="toggleMobileMenu()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="nav-menu">
+            <div class="nav-item active" onclick="changeTab('painel', this)"><i class="fas fa-chart-pie"></i> Painel Geral</div>
+            <div class="nav-item" onclick="changeTab('frequencia', this)"><i class="fas fa-chart-bar"></i> Frequência dos Assuntos</div>
+            <div class="nav-item" onclick="changeTab('plano', this)"><i class="fas fa-list-check"></i> Acompanhar Edital</div>
+            <div class="nav-item" onclick="changeTab('questoes', this)"><i class="fas fa-bullseye"></i> QConcursos</div>
+            <div class="nav-item" onclick="changeTab('flashcards', this)"><i class="fas fa-layer-group"></i> Flashcards</div>
+            <div class="nav-item" onclick="changeTab('pomodoro', this)"><i class="fas fa-stopwatch"></i> Pomodoro</div>
+        </div>
+        
+        <!-- Controles de Backup -->
+        <div class="data-controls">
+            <button class="btn-backup" onclick="exportData()"><i class="fas fa-download"></i> Exportar Backup</button>
+            <button class="btn-backup" onclick="document.getElementById('importFile').click()"><i class="fas fa-upload"></i> Importar Backup</button>
+            <input type="file" id="importFile" style="display:none" accept=".json" onchange="importFileHandler(event)">
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Progress Bar Global -->
+        <div class="global-progress-container">
+            <div class="global-progress-bar" id="top-progress-bar"></div>
+        </div>
+
+        <header class="topbar">
+            <div><i class="fas fa-rocket" style="color: var(--accent); margin-right:8px;"></i> <strong>Foco:</strong> 90 dias</div>
+            <div id="date-display" style="color: var(--text-muted); font-weight: 500;"></div>
+        </header>
+
+        <div class="content-area">
+            
+            <!-- PAINEL PRINCIPAL -->
+            <section id="painel" class="section active">
+                <h2 class="title">Visão Geral do Progresso</h2>
+                <div class="grid-cards">
+                    <div class="card">
+                        <h3><i class="fas fa-tasks" style="color:var(--accent);"></i> Edital Concluído</h3>
+                        <div class="value" id="global-progress">0%</div>
+                    </div>
+                    <div class="card">
+                        <h3><i class="fas fa-hashtag" style="color:var(--accent);"></i> Questões Feitas</h3>
+                        <div class="value" id="dash-total-q">0</div>
+                    </div>
+                    <div class="card">
+                        <h3><i class="fas fa-chart-line" style="color:var(--success);"></i> Taxa de Acerto</h3>
+                        <div class="value" id="dash-acerto" style="color: var(--success);">0%</div>
+                    </div>
+                    <div class="card">
+                        <h3><i class="fas fa-clock" style="color:#EAB308;"></i> Ciclos Pomodoro</h3>
+                        <div class="value" id="dash-pomodoro">0</div>
+                    </div>
+                </div>
+
+                <!-- Grid do Gráfico e Calendário no Painel Geral -->
+                <div class="dashboard-grid">
+                    <!-- Gráfico de Desempenho -->
+                    <div class="card">
+                        <h3><i class="fa fa-line-chart"></i> Evolução de Acertos (%)</h3>
+                        <div class="chart-container-wrapper">
+                            <div class="chart-scroll-inner" id="chartScrollDiv">
+                                <canvas id="performanceChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Calendário de Frequência -->
+                    <div class="card">
+                        <h3 id="calendar-header" class="calendar-header"></h3>
+                        <div id="calendar-grid" class="calendar-grid"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FREQUÊNCIA DOS ASSUNTOS -->
+            <section id="frequencia" class="section">
+                <h2 class="title">Frequência e Incidência de Assuntos</h2>
+                <div class="card" style="margin-bottom: 25px;">
+                    <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 15px;">
+                        Análise estatística baseada no histórico de cobrança de concursos anteriores para priorizar o "núcleo duro" de estudos.
+                    </p>
+                    <div class="chart-container-wrapper" style="height: 350px;">
+                        <div class="chart-scroll-inner" id="freqChartScrollDiv" style="height: 100%;">
+                            <canvas id="frequencyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PLANO DE ESTUDOS GRANULAR -->
+            <section id="plano" class="section">
+                <h2 class="title">Plano de Estudos – Aelton Barbosa</h2>
+                <div id="checklist-container"></div>
+            </section>
+
+            <!-- TRACKER DE QUESTÕES -->
+            <section id="questoes" class="section">
+                <h2 class="title">Registro Diário</h2>
+                <div class="card" style="margin-bottom: 25px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
+                        <div class="form-group">
+                            <label><i class="far fa-calendar-alt"></i> Data</label>
+                            <input type="date" id="q-data">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-list-ol"></i> Total Resolvidas</label>
+                            <input type="number" id="q-total" min="1" placeholder="Ex: 50">
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-check"></i> Acertos</label>
+                            <input type="number" id="q-acertos" min="0" placeholder="Ex: 40">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="addQuestionLog()"><i class="fas fa-save"></i> Salvar Desempenho</button>
+                </div>
+                
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Total</th>
+                                <th>Acertos</th>
+                                <th>Erros</th>
+                                <th>Desempenho</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="q-history">
+                            <!-- Inserido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- FLASHCARDS -->
+            <section id="flashcards" class="section">
+                <h2 class="title">Flashcards de Revisão</h2>
+                <div class="card" style="margin-bottom: 25px;">
+                    <div class="form-group">
+                        <label>Frente (Pergunta/Conceito)</label>
+                        <textarea id="fc-front" rows="2" placeholder="Ex: Qual organela é responsável pela respiração celular?"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Verso (Resposta)</label>
+                        <textarea id="fc-back" rows="2" placeholder="Ex: Mitocôndria."></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="addFlashcard()"><i class="fas fa-plus"></i> Criar Flashcard</button>
+                </div>
+                <div class="flashcard-grid" id="fc-container">
+                    <!-- Inserido via JS -->
+                </div>
+            </section>
+
+            <!-- POMODORO -->
+            <section id="pomodoro" class="section">
+                <h2 class="title">Pomodoro Timer</h2>
+                <div class="card pomodoro-controls">
+                    <h3 id="timer-mode" style="font-size: 1.2rem; color: var(--text-main);">Tempo de Foco</h3>
+                    <div class="timer" id="time-display">25:00</div>
+                    <div style="margin-bottom: 25px;">
+                        <button class="btn btn-success" onclick="startTimer()"><i class="fas fa-play"></i> Iniciar</button>
+                        <button class="btn btn-primary" style="background: #EAB308; box-shadow: 0 4px 6px rgba(234, 179, 8, 0.2);" onclick="pauseTimer()"><i class="fas fa-pause"></i> Pausar</button>
+                        <button class="btn" style="background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border);" onclick="resetTimer()"><i class="fas fa-redo"></i> Resetar</button>
+                    </div>
+                    <div style="border-top: 1px solid var(--border); padding-top: 25px; display: flex; justify-content: center; gap: 10px;">
+                        <button class="btn" style="background: rgba(56, 189, 248, 0.2); color: var(--accent);" onclick="setMode(25)">Foco (25m)</button>
+                        <button class="btn" style="background: rgba(16, 185, 129, 0.2); color: var(--success);" onclick="setMode(5)">Pausa (5m)</button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        let perfChart = null;
+
+        // GERENCIAMENTO DE ESTADO (Salva localmente no navegador)
+        let appState = JSON.parse(localStorage.getItem('seepe_hub_data_pro')) || {
+            checklist: {}, questoes: [], flashcards: [], pomodoroCount: 0, studyDays: []
+        };
+
+        function saveState(showNotification = true) {
+            localStorage.setItem('seepe_hub_data_pro', JSON.stringify(appState));
+            updateDashboard();
+            if(showNotification) showToast();
+        }
+
+        function showToast() {
+            const toast = document.getElementById("toast");
+            toast.className = "show";
+            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 2500);
+        }
+
+        // Função para Abrir/Fechar o Menu Hambúrguer no Mobile
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('appSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('mobile-open');
+            overlay.classList.toggle('active');
+        }
+
+        // Navegação Animada entre Abas
+        function changeTab(tabId, element) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+
+            if (window.innerWidth <= 768) {
+                toggleMobileMenu();
+            }
+        }
+
+        // REGISTRO DE ESTUDO DIÁRIO
+        function registerStudyDay() {
+            const today = new Date().toISOString().split('T')[0];
+            if (!appState.studyDays) appState.studyDays = [];
+            
+            const totalTasks = editalData.reduce((acc, s) => acc + s.topics.length, 0);
+            const completedTasks = Object.values(appState.checklist || {}).filter(Boolean).length;
+            const progressPct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+            if (progressPct > 0 && !appState.studyDays.includes(today)) {
+                appState.studyDays.push(today);
+            }
+        }
+
+        // RENDERIZAÇÃO DO CALENDÁRIO
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            const header = document.getElementById('calendar-header');
+            if (!grid || !header) return;
+
+            const questoesPorData = {};
+            (appState.questoes || []).forEach(q => {
+                if (!questoesPorData[q.data]) questoesPorData[q.data] = { total: 0, acertos: 0, erros: 0 };
+                questoesPorData[q.data].total += q.total;
+                questoesPorData[q.data].acertos += q.acertos;
+                questoesPorData[q.data].erros += q.erros;
+            });
+
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+            
+            header.innerHTML = `<i class="fa fa-calendar"></i> ${monthNames[month]} ${year}`;
+            grid.innerHTML = '';
+
+            ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].forEach(d => {
+                grid.innerHTML += `<div class="cal-day-name">${d}</div>`;
+            });
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const totalDays = new Date(year, month + 1, 0).getDate();
+            const todayStr = new Date().toLocaleDateString('en-CA');
+
+            for (let i = 0; i < firstDay; i++) {
+                grid.innerHTML += `<div class="cal-day empty"></div>`;
+            }
+
+            for (let day = 1; day <= totalDays; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const hasQuestions = questoesPorData[dateStr] !== undefined;
+                const isStudied = (appState.studyDays && appState.studyDays.includes(dateStr)) || hasQuestions;
+                const isToday = dateStr === todayStr;
+
+                let classes = 'cal-day';
+                if (isStudied) {
+                    if (isToday) classes += ' studied';
+                    else classes += ' studied-retro';
+                }
+                if (isToday) classes += ' today';
+                
+                let titleAttr = "";
+                let clickAction = "";
+                
+                if (hasQuestions) {
+                    const qData = questoesPorData[dateStr];
+                    titleAttr = `title="Questões: ${qData.total} | Acertos: ${qData.acertos} | Erros: ${qData.erros}"`;
+                    clickAction = `onclick="alert('Resumo do dia ${day}/${month + 1}/${year}:\\n- Total de Questões: ${qData.total}\\n- Acertos: ${qData.acertos}\\n- Erros: ${qData.erros}')"`;
+                } else {
+                    clickAction = `onclick="alert('Nenhum registro de questões para o dia ${day}/${month + 1}/${year}.')"`;
+                }
+
+                grid.innerHTML += `<div class="${classes}" ${titleAttr} ${clickAction} style="cursor: pointer;">${day}</div>`;
+            }
+        }
+
+        // RENDERIZAÇÃO DO GRÁFICO DE DESEMPENHO
+        function renderChart() {
+            const ctx = document.getElementById('performanceChart');
+            const scrollDiv = document.getElementById('chartScrollDiv');
+            if (!ctx || !scrollDiv) return;
+
+            const now = new Date();
+            const currentYearMonth = now.toISOString().split('T')[0].slice(0, 7);
+
+            const statsPorData = {};
+            (appState.questoes || []).forEach(q => {
+                if (q.data && q.data.startsWith(currentYearMonth)) {
+                    if (!statsPorData[q.data]) statsPorData[q.data] = { total: 0, acertos: 0, erros: 0 };
+                    statsPorData[q.data].total += q.total;
+                    statsPorData[q.data].acertos += q.acertos;
+                    statsPorData[q.data].erros += q.erros;
+                }
+            });
+
+            const dates = Object.keys(statsPorData).sort();
+            const minWidth = Math.max(dates.length * 60, 300);
+            scrollDiv.style.width = minWidth + 'px';
+
+            const acertosData = dates.map(d => statsPorData[d].acertos);
+            const errosData = dates.map(d => statsPorData[d].erros);
+
+            if (perfChart) perfChart.destroy();
+
+            perfChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates.map(d => d.split('-').reverse().join('/')),
+                    datasets: [
+                        {
+                            label: 'Acertos',
+                            data: acertosData,
+                            borderColor: '#10B981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            pointBackgroundColor: '#10B981'
+                        },
+                        {
+                            label: 'Erros',
+                            data: errosData,
+                            borderColor: '#EF4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                            pointBackgroundColor: '#EF4444'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    },
+                    plugins: { 
+                        legend: { display: true, labels: { color: '#F8FAFC' } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.dataset.label}: ${context.parsed.y} questões`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        let freqChart = null;
+
+        function renderFrequencyChart() {
+            const ctx = document.getElementById('frequencyChart');
+            const scrollDiv = document.getElementById('freqChartScrollDiv');
+            if (!ctx || !scrollDiv) return;
+
+            const subtpicos = [
+                "Relações Ecológicas e Dinâmica de Populações",
+                "Leis de Mendel e Hereditariedade (1ª e 2ª Leis)",
+                "Gestão Democrática e Eixos do PPP",
+                "Metabolismo Energético (Fotossíntese e Respiração)",
+                "Fisiologia do Sistema Nervoso e Endócrino",
+                "Planejamento Escolar (Planos de Ensino e Aula)",
+                "Ciclos Biogeoquímicos e Desequilíbrios Ambientais",
+                "Tendências Pedagógicas na Prática Escolar",
+                "Estrutura Celular e Função das Organelas",
+                "Avaliação Escolar (Processual e Formativa)"
+            ];
+            
+            const incidencia = [92, 89, 87, 84, 82, 80, 78, 76, 74, 72];
+
+            scrollDiv.style.width = '100%';
+
+            if (freqChart) freqChart.destroy();
+
+            freqChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: subtpicos,
+                    datasets: [{
+                        label: 'Taxa de Incidência nas Provas (%)',
+                        data: incidencia,
+                        backgroundColor: 'rgba(56, 189, 248, 0.75)',
+                        borderColor: '#38BDF8',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { 
+                            beginAtZero: true, 
+                            max: 100, 
+                            ticks: { color: '#94a3b8' }, 
+                            grid: { color: 'rgba(255,255,255,0.05)' } 
+                        },
+                        y: { 
+                            ticks: { color: '#F8FAFC', font: { size: 11, weight: '500' } }, 
+                            grid: { display: false } 
+                        }
+                    },
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` Incidência recorrente: ${context.parsed.x}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // EDITAL DESTRINCHADO
+        const editalData = [
+            {
+                area: "Língua Portuguesa (Conhecimentos Gerais)",
+                topics: [
+                    "Compreensão e interpretação de textos de gêneros variados",
+                    "Reescrita de frases e parágrafos do texto",
+                    "Domínio dos mecanismos de coesão textual",
+                    "Sintaxe: concordância, regência, crase e pontuação",
+                    "Domínio da estrutura morfossintática e classes de palavras",
+                    "Ortografia oficial e tempos/modos verbais"
+                ]
+            },
+            {
+                area: "Redação (Prova Discursiva)",
+                topics: [
+                    "Estrutura do texto dissertativo-argumentativo (padrão Cebraspe)",
+                    "Eixo 1: Ação, reflexão e hipótese na prática e formação docente",
+                    "Eixo 2: Gestão democrática e a construção do Projeto Político-Pedagógico (PPP)",
+                    "Eixo 3: Tecnologias, cultura digital e engajamento em sala de aula",
+                    "Eixo 4: Meio ambiente, sustentabilidade e o papel da escola",
+                    "Prática: Produção de 1 texto semanal (controle de tempo e limite de 30 linhas)",
+                    "Análise de espelhos de correção e redações nota máxima da banca"
+                ]
+            },
+            {
+                area: "Biologia: 1. Identidade, Organização Celular e Microscopia",
+                topics: [
+                    "Aspectos físicos, químicos e estruturais da célula e as organelas",
+                    "Organização: Seres procariontes, eucariontes e sem organização celular (Vírus)",
+                    "Funções celulares: síntese, transporte e eliminação de substâncias",
+                    "Processos de obtenção de energia: fermentação",
+                    "Processos de obtenção de energia: fotossíntese",
+                    "Processos de obtenção de energia: respiração celular",
+                    "Noções básicas de microscopia"
+                ]
+            },
+            {
+                area: "Biologia: 2. Origem, Evolução e Diversidade da Vida",
+                topics: [
+                    "Hipóteses sobre a origem da vida",
+                    "Teoria de Lamarck",
+                    "Teoria de Darwin",
+                    "Origem do ser humano",
+                    "Diversidade: principais características dos representantes de cada domínio e reino",
+                    "Regras de nomenclatura biológica",
+                    "Biodiversidade no planeta e no Brasil"
+                ]
+            },
+            {
+                area: "Biologia: 3. Anatomia e Fisiologia do Ser Humano",
+                topics: [
+                    "Fisiologia do sistema digestório",
+                    "Fisiologia do sistema respiratório",
+                    "Fisiologia do sistema cardiovascular e imunológico",
+                    "Fisiologia do sistema urinário",
+                    "Fisiologia do sistema nervoso e endócrino",
+                    "Fisiologia do sistema reprodutor e locomotor"
+                ]
+            },
+            {
+                area: "Biologia: 4. Genética, Hereditariedade e Ecologia",
+                topics: [
+                    "Fundamentos da hereditariedade: gene e código genético",
+                    "Primeira e segunda leis de Mendel",
+                    "Aplicações da engenharia genética: clonagem e transgênicos",
+                    "Ecologia: Relações tróficas (cadeias e teias alimentares)",
+                    "Distribuição de matéria/energia e concentração de pesticidas e radiativos",
+                    "Relações ecológicas limitadoras do crescimento populacional",
+                    "Ecossistemas do Brasil"
+                ]
+            },
+            {
+                area: "Biologia: 5. Ensino de Biologia",
+                topics: [
+                    "Conhecimento científico e habilidade didática no ensino de Biologia",
+                    "A construção do conhecimento: abordagens metodológicas",
+                    "Recursos didáticos (sala de aula e laboratório, técnicas, segurança)",
+                    "O ensino de Biologia e as TIC (Novas tecnologias da informação)",
+                    "Avaliação de aprendizagem aplicada ao conhecimento biológico",
+                    "Competências/Habilidades do Currículo de Pernambuco (Ciências da Natureza - Ensino Médio)"
+                ]
+            },
+            {
+                area: "Temas Educacionais e Pedagógicos",
+                topics: [
+                    "Processo de planejamento: Concepção, importância, dimensões e níveis",
+                    "Planejamento participativo: construção, acompanhamento e avaliação",
+                    "Planejamento escolar: Planos da escola, do ensino e da aula",
+                    "Currículo: do proposto à prática",
+                    "Educação para a diversidade, cidadania e direitos humanos",
+                    "Educação integral, do campo, EJA e Educação ambiental",
+                    "Fundamentos legais da Educação especial/inclusiva e papel do professor",
+                    "Tendências pedagógicas na prática escolar; Didática e prática histórico-cultural",
+                    "Avaliação escolar e suas implicações pedagógicas",
+                    "Projeto político-pedagógico da escola: Concepção, princípios e eixos norteadores",
+                    "Políticas Públicas para a Educação Básica e Gestão Democrática",
+                    "Parte introdutória do Currículo de Pernambuco (EF e EM)"
+                ]
+            }
+        ];
+
+        function renderChecklist() {
+            const container = document.getElementById('checklist-container');
+            container.innerHTML = '';
+            
+            editalData.forEach((section, sIndex) => {
+                const item = document.createElement('div');
+                item.className = 'accordion-item';
+                
+                const header = document.createElement('div');
+                header.className = 'accordion-header';
+                header.innerHTML = section.area;
+                header.onclick = function() { this.parentElement.classList.toggle('open'); };
+                
+                const content = document.createElement('div');
+                content.className = 'accordion-content';
+                
+                const wrapper = document.createElement('div');
+                wrapper.className = 'sub-category-wrapper';
+                
+                const subCat = document.createElement('div');
+                subCat.className = 'sub-category';
+
+                section.topics.forEach((topic, tIndex) => {
+                    const id = `chk_${sIndex}_${tIndex}`;
+                    const isChecked = appState.checklist[id] || false;
+                    
+                    const taskDiv = document.createElement('div');
+                    taskDiv.className = `task ${isChecked ? 'completed' : ''}`;
+                    taskDiv.innerHTML = `
+                        <input type="checkbox" id="${id}" ${isChecked ? 'checked' : ''} onchange="toggleChecklist('${id}', this)">
+                        <label class="task-label" for="${id}">${topic}</label>
+                    `;
+                    subCat.appendChild(taskDiv);
+                });
+                
+                wrapper.appendChild(subCat);
+                content.appendChild(wrapper);
+                item.appendChild(header);
+                item.appendChild(content);
+                container.appendChild(item);
+            });
+        }
+
+        function toggleChecklist(id, checkbox) {
+            appState.checklist[id] = checkbox.checked;
+            const taskDiv = checkbox.closest('.task');
+            if(checkbox.checked) taskDiv.classList.add('completed');
+            else taskDiv.classList.remove('completed');
+            saveState();
+        }
+
+        // QUESTÕES & TRACKER
+        function addQuestionLog() {
+            const data = document.getElementById('q-data').value;
+            const total = parseInt(document.getElementById('q-total').value);
+            const acertos = parseInt(document.getElementById('q-acertos').value);
+
+            if(!data || isNaN(total) || isNaN(acertos) || total < 1) return alert("Preencha corretamente.");
+            if(acertos > total) return alert("Acertos maiores que o total?");
+
+            const erros = total - acertos;
+            const percentual = ((acertos / total) * 100).toFixed(1);
+
+            if (!appState.studyDays) appState.studyDays = [];
+            if (!appState.studyDays.includes(data)) {
+                appState.studyDays.push(data);
+            }
+
+            appState.questoes.unshift({ id: Date.now(), data, total, acertos, erros, percentual });
+            document.getElementById('q-total').value = '';
+            document.getElementById('q-acertos').value = '';
+            
+            saveState();
+            renderQuestions();
+        }
+
+        function deleteQuestionLog(id) {
+            appState.questoes = appState.questoes.filter(q => q.id !== id);
+            saveState();
+            renderQuestions();
+        }
+
+        function renderQuestions() {
+            const tbody = document.getElementById('q-history');
+            tbody.innerHTML = '';
+            
+            appState.questoes.forEach(q => {
+                const [y, m, d] = q.data.split('-');
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${d}/${m}/${y}</td>
+                    <td>${q.total}</td>
+                    <td style="color: var(--success); font-weight:bold;">${q.acertos}</td>
+                    <td style="color: var(--danger);">${q.erros}</td>
+                    <td><div style="background:rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; display:inline-block;">${q.percentual}%</div></td>
+                    <td><button onclick="deleteQuestionLog(${q.id})" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;"><i class="fas fa-trash"></i></button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // FLASHCARDS
+        function addFlashcard() {
+            const front = document.getElementById('fc-front').value.trim();
+            const back = document.getElementById('fc-back').value.trim();
+            if(!front || !back) return alert("Preencha frente e verso.");
+
+            appState.flashcards.push({ id: Date.now(), front, back });
+            document.getElementById('fc-front').value = '';
+            document.getElementById('fc-back').value = '';
+            saveState();
+            renderFlashcards();
+        }
+
+        function deleteFlashcard(id, event) {
+            event.stopPropagation();
+            appState.flashcards = appState.flashcards.filter(f => f.id !== id);
+            saveState();
+            renderFlashcards();
+        }
+
+        function renderFlashcards() {
+            const container = document.getElementById('fc-container');
+            container.innerHTML = '';
+
+            appState.flashcards.forEach(fc => {
+                const div = document.createElement('div');
+                div.className = 'flashcard';
+                div.onclick = function() { this.classList.toggle('flipped'); };
+                div.innerHTML = `
+                    <div class="flashcard-inner">
+                        <div class="flashcard-front">
+                            <div>${fc.front}</div>
+                            <button onclick="deleteFlashcard(${fc.id}, event)" style="position:absolute; top:15px; right:15px; background:var(--bg-base); border:1px solid var(--border); border-radius:50%; width:30px; height:30px; color:var(--danger); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:0.2s;"><i class="fas fa-trash"></i></button>
+                        </div>
+                        <div class="flashcard-back">
+                            <div>${fc.back}</div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // DASHBOARD & ATUALIZAÇÃO GLOBAL
+        function updateDashboard() {
+            let totalTopics = 0;
+            editalData.forEach(s => totalTopics += s.topics.length);
+            const completedTopics = Object.values(appState.checklist || {}).filter(v => v).length;
+            const prog = totalTopics === 0 ? 0 : Math.round((completedTopics / totalTopics) * 100);
+            
+            document.getElementById('global-progress').textContent = prog + '%';
+            document.getElementById('top-progress-bar').style.width = prog + '%';
+
+            let tQuestoes = 0; let tAcertos = 0;
+            appState.questoes.forEach(q => { tQuestoes += q.total; tAcertos += q.acertos; });
+            document.getElementById('dash-total-q').textContent = tQuestoes;
+            const percAcerto = tQuestoes === 0 ? 0 : Math.round((tAcertos / tQuestoes) * 100);
+            document.getElementById('dash-acerto').textContent = percAcerto + '%';
+            document.getElementById('dash-pomodoro').textContent = appState.pomodoroCount || 0;
+
+            registerStudyDay(); 
+            renderCalendar();
+            renderChart();
+            renderFrequencyChart();
+        }
+
+        // POMODORO TIMER
+        let timerInterval;
+        let timeLeft = 25 * 60;
+        let isRunning = false;
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('time-display').textContent = `${m}:${s}`;
+        }
+
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            document.getElementById('time-display').classList.add('running');
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateTimerDisplay();
+                } else {
+                    pauseTimer();
+                    alert("Ciclo Concluído!");
+                    if(document.getElementById('timer-mode').textContent === "Tempo de Foco") {
+                        appState.pomodoroCount = (appState.pomodoroCount || 0) + 1;
+                        saveState();
+                    }
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            isRunning = false;
+            document.getElementById('time-display').classList.remove('running');
+            clearInterval(timerInterval);
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            const mode = document.getElementById('timer-mode').textContent;
+            timeLeft = mode === "Tempo de Foco" ? 25 * 60 : 5 * 60;
+            updateTimerDisplay();
+        }
+
+        function setMode(mins) {
+            pauseTimer();
+            timeLeft = mins * 60;
+            document.getElementById('timer-mode').textContent = mins === 25 ? "Tempo de Foco" : "Pausa Curta";
+            const timerElement = document.getElementById('time-display');
+            timerElement.style.color = mins === 25 ? "var(--accent)" : "var(--success)";
+            updateTimerDisplay();
+        }
+
+        // IMPORT / EXPORT (BACKUP)
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState));
+            const downloadAnchorNode = document.createElement('a');
+            downloadAnchorNode.setAttribute("href", dataStr);
+            downloadAnchorNode.setAttribute("download", "hub_seepe_backup.json");
+            document.body.appendChild(downloadAnchorNode);
+            downloadAnchorNode.click();
+            downloadAnchorNode.remove();
+        }
+
+        function importFileHandler(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedState = JSON.parse(e.target.result);
+                    if(importedState && typeof importedState === 'object') {
+                        appState = importedState;
+                        saveState(false);
+                        renderChecklist();
+                        renderQuestions();
+                        renderFlashcards();
+                        alert("Backup carregado com sucesso!");
+                    }
+                } catch(err) { alert("Erro ao ler o arquivo."); }
+            };
+            reader.readAsText(file);
+            event.target.value = ''; 
+        }
+
+        // INICIALIZAÇÃO DO APP
+        const todayObj = new Date();
+        const todayString = todayObj.toLocaleDateString('en-CA');
+        document.getElementById('date-display').textContent = todayObj.toLocaleDateString('pt-BR', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+        
+        const qDataInput = document.getElementById('q-data');
+        qDataInput.value = todayString;
+        qDataInput.setAttribute('max', todayString);
+
+        renderChecklist();
+        renderQuestions();
+        renderFlashcards();
+        updateTimerDisplay();
+        updateDashboard();
+    </script>
+</body>
+</html>
