@@ -6,6 +6,12 @@
    <title>Hub de Estudos - Aelton Barbosa</title>
    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧬</text></svg>">
    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+   <meta name="theme-color" content="#0B1120">
+   <meta name="mobile-web-app-capable" content="yes">
+   <meta name="apple-mobile-web-app-capable" content="yes">
+   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+   <link rel="manifest" href="manifest.webmanifest">
+   <link rel="apple-touch-icon" href="icons/icon-192.png">
    <style>
        /* Container com rolagem horizontal para o gráfico */
        .chart-container-wrapper {
@@ -188,6 +194,70 @@
        .login-card h2 { font-size:1.35rem; margin-bottom:12px; }
        .login-card p { color:var(--text-muted); line-height:1.55; font-size:.92rem; margin-bottom:20px; }
        .login-card .login-note { margin:16px 0 0; font-size:.8rem; }
+       /* ===== v2: busca no checklist, modal, revisão, erros, simulado, redação ===== */
+       .checklist-tools { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+       .checklist-tools input, .checklist-tools select { flex:1; min-width:150px; padding:11px 12px; background:rgba(15,23,42,.5); border:1px solid var(--border); color:var(--text-main); border-radius:8px; outline:none; transition:border-color .25s, box-shadow .25s; }
+       .checklist-tools input:focus, .checklist-tools select:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+       .task-tools { display:flex; gap:6px; margin-left:10px; }
+       .task-tool { background:transparent; border:1px solid var(--border); color:var(--text-muted); width:30px; height:30px; border-radius:8px; cursor:pointer; transition:all .2s; display:flex; align-items:center; justify-content:center; font-size:.8rem; flex-shrink:0; }
+       .task-tool:hover { color:var(--accent); border-color:var(--accent); transform:translateY(-2px); }
+       .task-tool.has-data { color:var(--accent); border-color:rgba(56,189,248,.5); background:rgba(56,189,248,.08); }
+       .tag-note { font-size:.72rem; padding:3px 8px; border-radius:10px; background:rgba(16,185,129,.15); color:var(--success); white-space:nowrap; margin-left:10px; }
+       .modal-overlay { display:none; position:fixed; inset:0; background:rgba(2,6,23,.72); backdrop-filter:blur(4px); z-index:1500; align-items:center; justify-content:center; padding:18px; }
+       .modal-overlay.show { display:flex; }
+       .modal-card { background:var(--card-bg); border:1px solid var(--border); border-radius:16px; padding:24px; width:100%; max-width:560px; max-height:86vh; overflow-y:auto; box-shadow:0 24px 60px rgba(0,0,0,.5); animation:slideUpFade .35s ease; }
+       .modal-card h3 { color:var(--accent); margin-bottom:6px; font-size:1.05rem; line-height:1.4; }
+       .modal-card .modal-area { color:var(--text-muted); font-size:.8rem; margin-bottom:14px; }
+       .modal-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:10px; margin:14px 0; }
+       .modal-stat { background:rgba(15,23,42,.5); border:1px solid var(--border); border-radius:10px; padding:10px 6px; text-align:center; }
+       .modal-stat b { display:block; color:var(--accent); font-size:.98rem; }
+       .modal-stat span { font-size:.68rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px; }
+       .modal-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
+       .rev-cards-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:16px; margin:18px 0 26px; }
+       .rev-mini { background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:18px; text-align:center; transition:all .3s; }
+       .rev-mini:hover { transform:translateY(-4px); border-color:var(--accent-glow); }
+       .rev-mini .rev-num { font-size:2rem; font-weight:bold; color:var(--accent); }
+       .rev-mini.warn .rev-num { color:#F59E0B; }
+       .rev-mini .rev-label { color:var(--text-muted); font-size:.82rem; margin-top:6px; }
+       .rev-list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+       .rev-item { display:flex; align-items:center; gap:10px; background:rgba(15,23,42,.5); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:.88rem; }
+       .rev-item .grow, .backup-row .grow { flex:1; min-width:0; overflow-wrap:anywhere; }
+       .rev-item small { display:block; color:var(--text-muted); font-size:.75rem; margin-top:2px; }
+       .pill { font-size:.7rem; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+       .pill-warn { background:rgba(245,158,11,.15); color:#FCD34D; }
+       .pill-ok { background:rgba(16,185,129,.15); color:var(--success); }
+       .pill-bad { background:rgba(239,68,68,.15); color:#FCA5A5; }
+       .mini-btn { background:transparent; border:1px solid var(--border); color:var(--accent); padding:6px 10px; border-radius:8px; cursor:pointer; font-size:.78rem; white-space:nowrap; transition:all .2s; }
+       .mini-btn:hover { border-color:var(--accent); background:rgba(56,189,248,.1); }
+       .mini-btn.ok { color:var(--success); border-color:rgba(16,185,129,.4); }
+       .mini-btn.ok:hover { background:rgba(16,185,129,.1); }
+       .mini-btn.danger { color:var(--danger); border-color:rgba(239,68,68,.4); }
+       .mini-btn.danger:hover { background:rgba(239,68,68,.1); }
+       .session-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+       .session-body { background:rgba(15,23,42,.5); border:1px solid var(--border); border-radius:12px; padding:26px 20px; text-align:center; min-height:140px; display:flex; align-items:center; justify-content:center; font-size:1.05rem; line-height:1.55; white-space:pre-line; overflow-wrap:anywhere; }
+       .session-body .back { color:var(--success); font-weight:bold; }
+       .session-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:16px; }
+       .session-progress { flex:1; height:6px; background:var(--border); border-radius:3px; overflow:hidden; min-width:120px; }
+       .session-progress > div { height:100%; background:linear-gradient(90deg,var(--accent),#818CF8); transition:width .3s; }
+       .pareto-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:.85rem; }
+       .pareto-row .p-label { width:170px; flex-shrink:0; color:var(--text-muted); }
+       .pareto-row .p-bar { flex:1; height:14px; background:rgba(15,23,42,.6); border-radius:7px; overflow:hidden; }
+       .pareto-row .p-bar > div { height:100%; background:linear-gradient(90deg,#EF4444,#F59E0B); border-radius:7px; }
+       .pareto-row .p-val { width:40px; text-align:right; font-weight:bold; }
+       .chips { display:flex; gap:8px; flex-wrap:wrap; }
+       .chip { border:1px solid var(--border); background:rgba(15,23,42,.5); color:var(--text-muted); padding:8px 12px; border-radius:20px; cursor:pointer; font-size:.82rem; transition:all .2s; }
+       .chip.sel { color:#fff; border-color:var(--accent); background:rgba(56,189,248,.2); }
+       .red-counter { display:flex; gap:16px; color:var(--text-muted); font-size:.85rem; margin:8px 0 12px; flex-wrap:wrap; align-items:center; }
+       .red-counter b { color:var(--accent); }
+       .red-counter select { padding:6px 8px; background:rgba(15,23,42,.5); border:1px solid var(--border); color:var(--text-main); border-radius:6px; }
+       textarea.red-editor { width:100%; min-height:280px; padding:16px; background:rgba(15,23,42,.5); border:1px solid var(--border); color:var(--text-main); border-radius:10px; outline:none; line-height:1.8; font-size:1rem; resize:vertical; transition:border-color .25s, box-shadow .25s; }
+       textarea.red-editor:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+       .sim-config { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:15px; margin-bottom:16px; }
+       .flashcard .srs-badge { position:absolute; top:12px; left:12px; font-size:.68rem; padding:3px 8px; border-radius:10px; background:rgba(245,158,11,.18); color:#FCD34D; }
+       .flashcard .srs-badge.ok { background:rgba(16,185,129,.15); color:var(--success); }
+       .flashcard .fc-top { position:absolute; bottom:8px; left:12px; right:12px; font-size:.68rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+       .backup-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; background:rgba(15,23,42,.5); font-size:.85rem; }
+       @media (max-width:768px){ .pareto-row .p-label { width:104px; font-size:.78rem; } .modal-card{padding:18px;} }
    </style>
    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -223,10 +293,14 @@
        </div>
        <div class="nav-menu">
            <div class="nav-item active" onclick="changeTab('painel', this)"><i class="fas fa-chart-pie"></i> Painel Geral</div>
+           <div class="nav-item" onclick="changeTab('revisao', this)"><i class="fas fa-rotate"></i> Central de Revisão</div>
            <div class="nav-item" onclick="changeTab('frequencia', this)"><i class="fas fa-chart-bar"></i> Frequência dos Assuntos</div>
            <div class="nav-item" onclick="changeTab('plano', this)"><i class="fas fa-list-check"></i> Acompanhar Edital</div>
            <div class="nav-item" onclick="changeTab('questoes', this)"><i class="fas fa-bullseye"></i> QConcursos</div>
+           <div class="nav-item" onclick="changeTab('erros', this)"><i class="fas fa-triangle-exclamation"></i> Caderno de Erros</div>
            <div class="nav-item" onclick="changeTab('flashcards', this)"><i class="fas fa-layer-group"></i> Flashcards</div>
+           <div class="nav-item" onclick="changeTab('simulado', this)"><i class="fas fa-flag-checkered"></i> Simulado</div>
+           <div class="nav-item" onclick="changeTab('redacao', this)"><i class="fas fa-pen-nib"></i> Redação</div>
            <div class="nav-item" onclick="changeTab('pomodoro', this)"><i class="fas fa-stopwatch"></i> Pomodoro</div>
            <div class="nav-item" onclick="changeTab('dicas', this)"><i class="fas fa-lightbulb"></i> Dicas e Truques</div>
        </div>
@@ -234,6 +308,7 @@
        <div class="data-controls">
            <button class="btn-backup" id="cloud-login-btn" onclick="cloudLoginToggle()"><i class="fas fa-cloud"></i> Entrar com Google</button>
            <button class="btn-backup" id="cloud-sync-btn" onclick="cloudSyncNow()"><i class="fas fa-sync-alt"></i> Sincronizar agora</button>
+           <button class="btn-backup" id="cloud-backups-btn" onclick="abrirBackups()"><i class="fas fa-clock-rotate-left"></i> Backups na nuvem</button>
            <div class="cloud-status" id="cloud-status">Nuvem: só neste aparelho</div>
            <button class="btn-backup" onclick="exportData()"><i class="fas fa-download"></i> Exportar Backup</button>
            <button class="btn-backup" onclick="document.getElementById('importFile').click()"><i class="fas fa-upload"></i> Importar Backup</button>
@@ -275,6 +350,17 @@
                        <h3><i class="fas fa-clock" style="color:#EAB308;"></i> Ciclos Pomodoro</h3>
                        <div class="value" id="dash-pomodoro">0</div>
                    </div>
+                   <div class="card">
+                       <h3><i class="fas fa-rotate" style="color:#F59E0B;"></i> Revisão de hoje</h3>
+                       <div class="value" id="dash-revisao" style="color:#F59E0B;">0</div>
+                       <p class="nota" style="margin-top:8px;" id="dash-revisao-det">flashcards e tópicos na fila</p>
+                       <div style="margin-top:10px;"><button class="mini-btn" onclick="goTab('revisao')"><i class="fas fa-arrow-right"></i> Abrir Central</button></div>
+                   </div>
+                   <div class="card">
+                       <h3><i class="fas fa-location-arrow" style="color:var(--success);"></i> Próxima ação sugerida</h3>
+                       <div id="dash-acao" class="nota" style="line-height:1.5; min-height:44px; margin-top:6px;">Carregando…</div>
+                       <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;" id="dash-acao-btns"></div>
+                   </div>
                </div>
                <!-- Grid do Gráfico e Calendário no Painel Geral -->
                <div class="dashboard-grid">
@@ -294,6 +380,44 @@
                    </div>
                </div>
            </section>
+           <!-- CENTRAL DE REVISÃO -->
+           <section id="revisao" class="section">
+               <h2 class="title">Central de Revisão</h2>
+               <p class="nota" style="margin-bottom:6px;">A fila do dia é montada do seu próprio desempenho: flashcards na repetição espaçada, tópicos concluídos há 14 dias ou mais e erros recentes. A sessão guiada atualiza a agenda dos cards (errou volta amanhã; acertou espaça).</p>
+               <div style="margin:14px 0 4px; display:flex; gap:10px; flex-wrap:wrap;">
+                   <button class="btn btn-success" onclick="iniciarRevisao()"><i class="fas fa-play"></i> Revisar agora (sessão guiada)</button>
+                   <button class="mini-btn" onclick="goTab('flashcards')"><i class="fas fa-plus"></i> Criar flashcards</button>
+               </div>
+               <div class="rev-cards-grid" id="rev-cards"></div>
+               <div class="card" id="rev-sessao-card" style="display:none; margin-bottom:25px;">
+                   <div class="session-head">
+                       <strong id="rev-sess-titulo">Sessão de revisão</strong>
+                       <div class="session-progress"><div id="rev-sess-bar" style="width:0%"></div></div>
+                       <span class="nota" id="rev-sess-info"></span>
+                   </div>
+                   <div class="session-body" id="rev-sess-body"></div>
+                   <div class="session-actions" id="rev-sess-actions"></div>
+               </div>
+               <div class="dashboard-grid">
+                   <div class="card">
+                       <h3><i class="fas fa-layer-group"></i> Flashcards para hoje</h3>
+                       <div class="rev-list" id="rev-cards-list"></div>
+                   </div>
+                   <div class="card">
+                       <h3><i class="fas fa-list-check"></i> Tópicos para revisitar (14+ dias)</h3>
+                       <div class="rev-list" id="rev-topicos-list"></div>
+                   </div>
+                   <div class="card">
+                       <h3><i class="fas fa-triangle-exclamation"></i> Erros recentes (7 dias)</h3>
+                       <div class="rev-list" id="rev-erros-list"></div>
+                   </div>
+                   <div class="card">
+                       <h3><i class="fas fa-arrow-trend-down"></i> Disciplinas que pedem atenção</h3>
+                       <div class="rev-list" id="rev-fracas-list"></div>
+                   </div>
+               </div>
+           </section>
+
            <!-- FREQUÊNCIA DOS ASSUNTOS -->
            <section id="frequencia" class="section">
                <h2 class="title">Frequência e Incidência de Assuntos</h2>
@@ -312,6 +436,20 @@
            <section id="plano" class="section">
                <h2 class="title" id="plano-title">Plano de Estudos – Aelton Barbosa</h2>
                <p class="nota" id="plano-nota" style="margin-bottom:15px;"></p>
+               <div class="card" style="margin-bottom:18px;">
+                   <div class="checklist-tools">
+                       <input type="search" id="chk-search" placeholder="Buscar tópico (ex.: mitose, LDB, FUNDEB)..." oninput="renderChecklist()">
+                       <select id="chk-filter" onchange="renderChecklist()">
+                           <option value="todos">Todos os tópicos</option>
+                           <option value="pendentes">Pendentes</option>
+                           <option value="concluidos">Concluídos</option>
+                           <option value="incidencia">Com itens em 2022</option>
+                           <option value="mesclagem">Com tag de mesclagem</option>
+                           <option value="revisar">Para revisitar (14+ dias)</option>
+                       </select>
+                       <span class="nota" id="chk-count"></span>
+                   </div>
+               </div>
                <div id="checklist-container"></div>
            </section>
            <!-- TRACKER DE QUESTÕES -->
@@ -367,6 +505,56 @@
                    </table>
                </div>
            </section>
+           <!-- CADERNO DE ERROS -->
+           <section id="erros" class="section">
+               <h2 class="title">Caderno de Erros</h2>
+               <p class="nota" style="margin-bottom:15px;">Registrar o porquê do erro vale mais que o erro. A causa vira prioridade na Central de Revisão e o Pareto mostra onde a banca mais te derruba.</p>
+               <div class="card" style="margin-bottom:25px;">
+                   <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:15px;">
+                       <div class="form-group">
+                           <label><i class="far fa-calendar-alt"></i> Data</label>
+                           <input type="date" id="erro-data">
+                       </div>
+                       <div class="form-group">
+                           <label><i class="fas fa-book"></i> Disciplina</label>
+                           <select id="erro-materia"></select>
+                       </div>
+                   </div>
+                   <div class="form-group">
+                       <label><i class="fas fa-list-check"></i> Tópico do edital (opcional)</label>
+                       <select id="erro-topico"></select>
+                   </div>
+                   <div class="form-group">
+                       <label>Causa do erro</label>
+                       <div class="chips" id="erro-causas"></div>
+                   </div>
+                   <div class="form-group">
+                       <label>Anotação (o que te confundiu?)</label>
+                       <textarea id="erro-nota" rows="2" placeholder="Ex: marquei meiose, mas a questão pedia mitose — par vizinho trocado."></textarea>
+                   </div>
+                   <button class="btn btn-primary" onclick="addErro()"><i class="fas fa-save"></i> Registrar erro</button>
+               </div>
+               <div class="card" style="margin-bottom:25px;">
+                   <h3><i class="fas fa-chart-simple"></i> Pareto das causas</h3>
+                   <div id="erros-pareto" style="margin-top:14px;"></div>
+               </div>
+               <div style="overflow-x: auto;">
+                   <table>
+                       <thead>
+                           <tr>
+                               <th>Data</th>
+                               <th>Disciplina</th>
+                               <th>Causa</th>
+                               <th>Anotação</th>
+                               <th>Revisado</th>
+                               <th>Ação</th>
+                           </tr>
+                       </thead>
+                       <tbody id="erros-history"></tbody>
+                   </table>
+               </div>
+           </section>
+
            <!-- FLASHCARDS -->
            <section id="flashcards" class="section">
                <h2 class="title">Flashcards de Revisão</h2>
@@ -379,15 +567,127 @@
                        <label>Verso (Resposta)</label>
                        <textarea id="fc-back" rows="2" placeholder="Ex: Mitocôndria."></textarea>
                    </div>
+                   <div class="form-group">
+                       <label><i class="fas fa-list-check"></i> Vincular a um tópico do edital (opcional)</label>
+                       <select id="fc-topico"></select>
+                   </div>
                    <button class="btn btn-primary" onclick="addFlashcard()"><i class="fas fa-plus"></i> Criar Flashcard</button>
+                   <button class="mini-btn" style="margin-left:10px;" onclick="goTab('revisao')"><i class="fas fa-rotate"></i> Revisar cards na Central</button>
                </div>
                <div class="flashcard-grid" id="fc-container">
                    <!-- Inserido via JS -->
                </div>
            </section>
+           <!-- SIMULADO CRONOMETRADO -->
+           <section id="simulado" class="section">
+               <h2 class="title">Simulado Cronometrado</h2>
+               <p class="nota" style="margin-bottom:15px;">Prova relâmpago montada com seus flashcards: o cronômetro corre e a correção segue a regra da banca. No fim, o resultado entra no histórico e no gráfico do painel, e os cards voltam para a agenda de revisão.</p>
+               <div class="card" id="sim-config-card" style="margin-bottom:25px;">
+                   <div class="sim-config">
+                       <div class="form-group">
+                           <label><i class="fas fa-landmark"></i> Correção da banca</label>
+                           <select id="sim-banca">
+                               <option value="auto">Automática (pelo edital aberto)</option>
+                               <option value="cebraspe">Cebraspe: 1 erro anula 1 acerto</option>
+                               <option value="multipla">Múltipla escolha: sem desconto</option>
+                           </select>
+                       </div>
+                       <div class="form-group">
+                           <label><i class="fas fa-list-ol"></i> Questões</label>
+                           <select id="sim-qtd">
+                               <option value="10">10</option>
+                               <option value="20" selected>20</option>
+                               <option value="40">40</option>
+                               <option value="9999">Todas</option>
+                           </select>
+                       </div>
+                       <div class="form-group">
+                           <label><i class="far fa-clock"></i> Minutos por questão</label>
+                           <select id="sim-tempo">
+                               <option value="2">2</option>
+                               <option value="3" selected>3</option>
+                               <option value="4">4</option>
+                           </select>
+                       </div>
+                       <div class="form-group">
+                           <label><i class="fas fa-layer-group"></i> Fonte dos cards</label>
+                           <select id="sim-escopo">
+                               <option value="todos">Todos os flashcards</option>
+                               <option value="vencidos">Só os que vencem hoje</option>
+                           </select>
+                       </div>
+                   </div>
+                   <button class="btn btn-primary" onclick="iniciarSimulado()"><i class="fas fa-play"></i> Iniciar simulado</button>
+               </div>
+               <div class="card" id="sim-prova-card" style="display:none; margin-bottom:25px;">
+                   <div class="session-head">
+                       <strong id="sim-titulo">Simulado</strong>
+                       <div class="session-progress"><div id="sim-bar" style="width:0%"></div></div>
+                       <span class="nota" id="sim-timer">--:--</span>
+                   </div>
+                   <div class="session-body" id="sim-body"></div>
+                   <div class="session-actions" id="sim-actions"></div>
+               </div>
+               <div class="card" id="sim-result-card" style="display:none; margin-bottom:25px;">
+                   <h3><i class="fas fa-flag-checkered"></i> Resultado</h3>
+                   <div id="sim-result" style="margin-top:12px; line-height:1.7;"></div>
+                   <div class="session-actions"><button class="btn btn-primary" onclick="fecharResultadoSimulado()"><i class="fas fa-check"></i> Concluir</button></div>
+               </div>
+               <div class="card">
+                   <h3><i class="fas fa-clock-rotate-left"></i> Histórico de simulados</h3>
+                   <div style="overflow-x:auto;">
+                       <table>
+                           <thead><tr><th>Data</th><th>Banca</th><th>Questões</th><th>Acertos</th><th>Erros</th><th>Branco</th><th>Resultado</th><th>Ação</th></tr></thead>
+                           <tbody id="sim-history"></tbody>
+                       </table>
+                   </div>
+               </div>
+           </section>
+           <!-- LABORATÓRIO DE REDAÇÃO -->
+           <section id="redacao" class="section">
+               <h2 class="title">Laboratório de Redação</h2>
+               <p class="nota" style="margin-bottom:15px;">Treine a dissertativa com cronômetro, contagem estimada de linhas e temas ligados ao seu edital. Os rascunhos ficam salvos por edital e sincronizam com a nuvem.</p>
+               <div class="card" style="margin-bottom:25px;">
+                   <div class="form-group">
+                       <label><i class="fas fa-quote-left"></i> Tema</label>
+                       <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                           <select id="red-tema-sel" style="flex:1; min-width:220px;" onchange="aplicarTemaRedacao()"></select>
+                           <button class="mini-btn" onclick="sortearTemaRedacao()"><i class="fas fa-shuffle"></i> Sortear tema</button>
+                       </div>
+                   </div>
+                   <div class="form-group">
+                       <input type="text" id="red-tema" placeholder="Ou escreva seu próprio tema...">
+                   </div>
+                   <div class="red-counter">
+                       <span>Tempo: <b id="red-timer">00:00</b></span>
+                       <span>Meta: <select id="red-meta"><option value="30">30 min</option><option value="45" selected>45 min</option><option value="60">60 min</option></select></span>
+                       <span>Linhas (est.): <b id="red-linhas">0</b></span>
+                       <span>Caracteres: <b id="red-chars">0</b></span>
+                   </div>
+                   <div class="session-actions" style="justify-content:flex-start; margin:0 0 12px;">
+                       <button class="btn btn-success" onclick="redIniciarPausar()" id="red-btn-timer"><i class="fas fa-play"></i> Iniciar</button>
+                       <button class="btn" style="background:var(--bg-base); color:var(--text-main); border:1px solid var(--border);" onclick="redResetar()"><i class="fas fa-redo"></i> Zerar</button>
+                   </div>
+                   <textarea id="red-texto" class="red-editor" placeholder="Escreva aqui sua redação..." oninput="redContar()"></textarea>
+                   <div class="session-actions" style="justify-content:flex-start;">
+                       <button class="btn btn-primary" onclick="salvarRedacao()"><i class="fas fa-save"></i> Salvar rascunho</button>
+                   </div>
+               </div>
+               <div class="card">
+                   <h3><i class="fas fa-folder-open"></i> Rascunhos salvos</h3>
+                   <div class="rev-list" id="red-list"></div>
+               </div>
+           </section>
+
            <!-- POMODORO -->
            <section id="pomodoro" class="section">
                <h2 class="title">Pomodoro Timer</h2>
+               <div class="card" style="margin-bottom:20px;">
+                   <div class="form-group" style="margin-bottom:0;">
+                       <label><i class="fas fa-crosshairs"></i> Foco em qual tópico? (opcional — os minutos entram no painel do tópico)</label>
+                       <select id="pomodoro-topico"></select>
+                   </div>
+               </div>
                <div class="card pomodoro-controls">
                    <h3 id="timer-mode" style="font-size: 1.2rem; color: var(--text-main);">Tempo de Foco</h3>
                    <div class="timer" id="time-display">25:00</div>
@@ -401,6 +701,10 @@
                        <button class="btn" style="background: rgba(16, 185, 129, 0.2); color: var(--success);" onclick="setMode(5)">Pausa (5m)</button>
                    </div>
                </div>
+               <div class="card" style="margin-top:20px;">
+                   <h3><i class="fas fa-stopwatch-20"></i> Últimos ciclos de foco</h3>
+                   <div class="rev-list" id="pomodoro-log"></div>
+               </div>
            </section>
            <!-- DICAS E TRUQUES -->
            <section id="dicas" class="section">
@@ -409,6 +713,22 @@
                <div class="dicas-grid" id="dicas-container"></div>
            </section>
        </div>
+   <!-- Modal do tópico (nota, link e painel) -->
+   <div class="modal-overlay" id="topico-modal" onclick="if(event.target===this) fecharTopico()">
+       <div class="modal-card" id="topico-modal-card"></div>
+   </div>
+   <!-- Modal de backups na nuvem -->
+   <div class="modal-overlay" id="backups-modal" onclick="if(event.target===this) fecharBackups()">
+       <div class="modal-card">
+           <h3><i class="fas fa-cloud-arrow-down"></i> Backups na nuvem</h3>
+           <p class="nota" style="margin-bottom:14px;">Cópias de segurança do progresso completo dos dois editais: uma automática por dia (máx. 10) e as manuais que você criar. Restaurar substitui os dados atuais — antes, um backup de segurança do estado de agora é criado.</p>
+           <div id="backups-list"><p class="nota">Carregando…</p></div>
+           <div class="modal-actions">
+               <button class="btn btn-primary" onclick="criarBackupManual()"><i class="fas fa-plus"></i> Criar backup agora</button>
+               <button class="btn" style="background:var(--bg-base); color:var(--text-main); border:1px solid var(--border);" onclick="fecharBackups()">Fechar</button>
+           </div>
+       </div>
+   </div>
    </main>
    <script>
        let perfChart = null;
@@ -420,12 +740,15 @@
           Configurações do projeto > Seus apps > Web (</>) > copie o firebaseConfig.
           A apiKey de um app web NÃO é senha: ela é pública por design. Quem protege
           seus dados são o login Google + as regras abaixo (só o dono lê/escreve).
-          Regras do Firestore (Publicar):
+          Regras do Firestore (Publicar) — inclui a subcoleção de backups automáticos:
             rules_version = '2';
             service cloud.firestore {
               match /databases/{database}/documents {
                 match /hubProgress/{uid} {
                   allow read, write: if request.auth != null && request.auth.uid == uid;
+                  match /backups/{backupId} {
+                    allow read, write: if request.auth != null && request.auth.uid == uid;
+                  }
                 }
                 match /{document=**} { allow read, write: if false; }
               }
@@ -454,11 +777,21 @@
                ...q, id: Number(q.id) || 0, total: n(q.total), acertos: n(q.acertos), erros: n(q.erros), branco: n(q.branco), materia: q.materia || ''
            }));
            const comQuestoes = new Set(questoes.map(q => q.data));
+           const srsNovo = () => ({ due: hojeLocal(), ivl: 0, reps: 0, lapses: 0, last: '' });
            return {
                ...base,
                checklist: (base.checklist && typeof base.checklist === 'object') ? base.checklist : {},
                questoes,
-               flashcards: lista(base.flashcards).map(f => ({ ...f, id: Number(f.id) || 0 })),
+               flashcards: lista(base.flashcards).map(f => ({
+                   ...f, id: Number(f.id) || 0,
+                   topico: typeof f.topico === 'string' ? f.topico : '',
+                   srs: (f.srs && typeof f.srs === 'object') ? { due: f.srs.due || hojeLocal(), ivl: n(f.srs.ivl), reps: n(f.srs.reps), lapses: n(f.srs.lapses), last: f.srs.last || '' } : srsNovo()
+               })),
+               topicos: (base.topicos && typeof base.topicos === 'object' && !Array.isArray(base.topicos)) ? base.topicos : {},
+               erros: lista(base.erros).filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e.data || '')).map(e => ({ ...e, id: Number(e.id) || 0, revisado: !!e.revisado })),
+               pomodoroLog: lista(base.pomodoroLog).filter(p => /^\d{4}-\d{2}-\d{2}$/.test(p.data || '')).map(p => ({ ...p, id: Number(p.id) || 0, minutos: n(p.minutos) || 25, topico: p.topico || '' })),
+               redacoes: lista(base.redacoes).map(r => ({ ...r, id: Number(r.id) || 0 })),
+               simulados: lista(base.simulados).map(sm => ({ ...sm, id: Number(sm.id) || 0 })),
                pomodoroCount: n(base.pomodoroCount),
                studyDays: [...new Set(lista(base.studyDays))].filter(d => typeof d === 'string' && d <= hojeLocal() && !comQuestoes.has(d))
            };
@@ -953,6 +1286,20 @@
                ]
            }
        };
+       HUB_META.seepe.temasRedacao = [
+           "Eixo 1 — Ação, reflexão e hipótese na prática e na formação docente",
+           "Eixo 2 — Gestão democrática e a construção do Projeto Político-Pedagógico",
+           "Eixo 3 — Tecnologias, cultura digital e engajamento em sala de aula",
+           "Eixo 4 — Meio ambiente, sustentabilidade e o papel da escola",
+           "O papel do professor de Biologia na formação cidadã dos estudantes"
+       ];
+       HUB_META.vitoria.temasRedacao = [
+           "Educação científica e o protagonismo do estudante do Ensino Fundamental",
+           "Meio ambiente e sustentabilidade na escola municipal",
+           "Saúde pública: o papel da escola na prevenção",
+           "Tecnologia em sala de aula: aliada ou distração?",
+           "Cidade Educadora: a escola para além dos muros"
+       ];
        function renderDicas() {
            const container = document.getElementById('dicas-container');
            if (!container) return;
@@ -979,10 +1326,22 @@
            setText('q-nota', meta.qNota);
            document.getElementById('q-materia').innerHTML = MATERIAS.map(m => `<option>${m}</option>`).join('');
            document.getElementById('freq-filter').innerHTML = [...meta.freqOpcoes, ...editalData.filter(s => s.prova).map(s => s.area)].map((o, i) => `<option value="${i}">${o}</option>`).join('');
+           const erroMat = document.getElementById('erro-materia');
+           if (erroMat) erroMat.innerHTML = MATERIAS.map(m => `<option>${m}</option>`).join('');
+           const optsTopicos = editalData.map(s => `<optgroup label="${esc(s.area)}">${s.topics.map(t => `<option value="${t.id}">${esc(t.t.length > 62 ? t.t.slice(0, 59) + '…' : t.t)}</option>`).join('')}</optgroup>`).join('');
+           ['fc-topico', 'pomodoro-topico', 'erro-topico'].forEach(eid => {
+               const el = document.getElementById(eid);
+               if (el) { const v = el.value; el.innerHTML = '<option value="">— sem tópico —</option>' + optsTopicos; el.value = v; }
+           });
            renderChecklist();
            renderQuestions();
            renderFlashcards();
            renderDicas();
+           renderRevisao();
+           renderErros();
+           renderSimulados();
+           renderRedacoes();
+           renderPomodoroLog();
            updateDashboard();
        }
        function switchHub(id) {
@@ -998,10 +1357,31 @@
 
        function renderChecklist() {
            const container = document.getElementById('checklist-container');
+           const elBusca = document.getElementById('chk-search'), elFiltro = document.getElementById('chk-filter');
+           const busca = normTxt(elBusca ? elBusca.value : '');
+           const filtro = elFiltro ? elFiltro.value : 'todos';
            container.innerHTML = '';
+           let mostrados = 0, totalGeral = 0;
            editalData.forEach((section, sIndex) => {
+               const topicsFiltrados = section.topics.filter(t => {
+                   totalGeral++;
+                   if (busca && !normTxt(t.t + ' ' + section.area).includes(busca)) return false;
+                   const st = appState.topicos[t.id] || {};
+                   if (filtro === 'pendentes') return !appState.checklist[t.id];
+                   if (filtro === 'concluidos') return !!appState.checklist[t.id];
+                   if (filtro === 'incidencia') return (t.n || 0) > 0;
+                   if (filtro === 'mesclagem') return !!t.inc;
+                   if (filtro === 'revisar') {
+                       if (!appState.checklist[t.id]) return false;
+                       const ref = st.lastReview || st.lastDone || '';
+                       return !ref || diasEntre(ref, hojeLocal()) >= DIAS_REVISAO;
+                   }
+                   return true;
+               });
+               if (!topicsFiltrados.length) return;
+               mostrados += topicsFiltrados.length;
                const item = document.createElement('div');
-               item.className = 'accordion-item';
+               item.className = 'accordion-item' + (busca ? ' open' : '');
                const header = document.createElement('div');
                header.className = 'accordion-header';
                const feitos = section.topics.filter(t => appState.checklist[t.id]).length;
@@ -1013,14 +1393,16 @@
                wrapper.className = 'sub-category-wrapper';
                const subCat = document.createElement('div');
                subCat.className = 'sub-category';
-               section.topics.forEach(topic => {
+               topicsFiltrados.forEach(topic => {
                    const id = topic.id;
                    const isChecked = appState.checklist[id] || false;
+                   const st = appState.topicos[id] || {};
                    const taskDiv = document.createElement('div');
                    taskDiv.className = `task ${isChecked ? 'completed' : ''}`;
                    taskDiv.innerHTML = `
                        <input type="checkbox" id="${id}" ${isChecked ? 'checked' : ''} onchange="toggleChecklist('${id}', this)">
-                       <label class="task-label" for="${id}">${topic.t}</label>${topic.n ? `<span class="tag-2022" title="Itens na prova de 2022">${topic.n} em 2022</span>` : ''}${topic.inc ? `<span class="tag-inc" title="Incidência verificada em prova de banca grande (mesclagem) — não é contagem SEE/PE 2022">${esc(topic.inc)}</span>` : ''}
+                       <label class="task-label" for="${id}">${topic.t}</label>${topic.n ? `<span class="tag-2022" title="Itens na prova de 2022">${topic.n} em 2022</span>` : ''}${topic.inc ? `<span class="tag-inc" title="Incidência verificada em prova de banca grande (mesclagem) — não é contagem SEE/PE 2022">${esc(topic.inc)}</span>` : ''}${st.lastReview ? `<span class="tag-note" title="Última revisão deste tópico">rev. ${dataBR(st.lastReview).slice(0, 5)}</span>` : ''}
+                       <span class="task-tools"><button class="task-tool ${(st.note || st.link) ? 'has-data' : ''}" title="Anotação, link e painel do tópico" onclick="abrirTopico('${id}', event)"><i class="fas fa-note-sticky"></i></button></span>
                    `;
                    subCat.appendChild(taskDiv);
                });
@@ -1030,9 +1412,14 @@
                item.appendChild(content);
                container.appendChild(item);
            });
+           const contador = document.getElementById('chk-count');
+           if (contador) contador.textContent = (busca || filtro !== 'todos') ? `${mostrados} de ${totalGeral} tópicos` : '';
+           if (!mostrados) container.innerHTML = '<p class="nota">Nenhum tópico encontrado com este filtro.</p>';
        }
        function toggleChecklist(id, checkbox) {
            appState.checklist[id] = checkbox.checked;
+           const st = topicoState(id);
+           if (checkbox.checked) st.lastDone = hojeLocal();
            const taskDiv = checkbox.closest('.task');
            if(checkbox.checked) taskDiv.classList.add('completed');
            else taskDiv.classList.remove('completed');
@@ -1057,6 +1444,12 @@
            [viewYear, viewMonth] = [Number(data.slice(0, 4)), Number(data.slice(5, 7)) - 1]; // painel abre no mês registrado
            saveState();
            renderQuestions();
+           if (erros > 0 && confirm(`${erros} erro(s) nesta sessão. Registrar no Caderno de Erros agora (causa + tópico)?`)) {
+               const eData = document.getElementById('erro-data'), eMat = document.getElementById('erro-materia');
+               if (eData) eData.value = data;
+               if (eMat) eMat.value = materia;
+               goTab('erros');
+           }
        }
        function deleteQuestionLog(id) {
            appState.questoes = appState.questoes.filter(q => q.id !== id);
@@ -1084,12 +1477,14 @@
        function addFlashcard() {
            const front = document.getElementById('fc-front').value.trim();
            const back = document.getElementById('fc-back').value.trim();
+           const topicoEl = document.getElementById('fc-topico');
            if(!front || !back) return alert("Preencha frente e verso.");
-           appState.flashcards.push({ id: Date.now(), front, back });
+           appState.flashcards.push({ id: Date.now(), front, back, topico: topicoEl ? topicoEl.value : '', srs: { due: hojeLocal(), ivl: 0, reps: 0, lapses: 0, last: '' } });
            document.getElementById('fc-front').value = '';
            document.getElementById('fc-back').value = '';
            saveState(true, true);
            renderFlashcards();
+           renderRevisao();
        }
        function deleteFlashcard(id, event) {
            event.stopPropagation();
@@ -1100,15 +1495,21 @@
        function renderFlashcards() {
            const container = document.getElementById('fc-container');
            container.innerHTML = '';
+           const hoje = hojeLocal();
            appState.flashcards.forEach(fc => {
+               const s = srsDe(fc);
+               const vencido = s.due <= hoje;
+               const tp = fc.topico ? topicoPorId(fc.topico) : null;
                const div = document.createElement('div');
                div.className = 'flashcard';
                div.onclick = function() { this.classList.toggle('flipped'); };
                div.innerHTML = `
                    <div class="flashcard-inner">
                        <div class="flashcard-front">
+                           <span class="srs-badge ${vencido ? '' : 'ok'}" title="Agenda de revisão espaçada">${vencido ? 'revisar hoje' : 'em dia até ' + dataBR(s.due).slice(0, 5)}</span>
                            <div>${esc(fc.front)}</div>
                            <button onclick="deleteFlashcard(${fc.id}, event)" style="position:absolute; top:15px; right:15px; background:var(--bg-base); border:1px solid var(--border); border-radius:50%; width:30px; height:30px; color:var(--danger); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:0.2s;"><i class="fas fa-trash"></i></button>
+                           ${tp ? `<span class="fc-top" title="${esc(tp.t)}">${esc(tp.t.length > 46 ? tp.t.slice(0, 43) + '…' : tp.t)}</span>` : ''}
                        </div>
                        <div class="flashcard-back">
                            <div>${esc(fc.back)}</div>
@@ -1135,6 +1536,7 @@
            renderCalendar();
            renderChart();
            renderFrequencyChart();
+           renderPainelExtras();
        }
        // POMODORO TIMER
        let timerInterval;
@@ -1158,6 +1560,9 @@
                    pauseTimer();
                    if(document.getElementById('timer-mode').textContent === "Tempo de Foco") {
                        appState.pomodoroCount = (appState.pomodoroCount || 0) + 1;
+                       const selT = document.getElementById('pomodoro-topico');
+                       appState.pomodoroLog.push({ id: Date.now(), data: hojeLocal(), minutos: 25, topico: selT ? selT.value : '' });
+                       renderPomodoroLog();
                        saveState(true, true);
                    }
                    alert("Ciclo Concluído!");
@@ -1182,6 +1587,519 @@
            const timerElement = document.getElementById('time-display');
            timerElement.style.color = mins === 25 ? "var(--accent)" : "var(--success)";
            updateTimerDisplay();
+       }
+       // ===== v2 — REVISÃO (SRS), ERROS, TÓPICOS, SIMULADO, REDAÇÃO, BACKUPS NA NUVEM =====
+       const DIAS_REVISAO = 14;
+       const normTxt = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+       const addDias = (dateStr, dias) => { const d = new Date(dateStr + 'T12:00:00'); d.setDate(d.getDate() + dias); return d.toLocaleDateString('en-CA'); };
+       const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+       const CAUSAS_ERRO = ['Conceito', 'Pegadinha do enunciado', 'Par vizinho trocado', 'Lei / número / ano', 'Tempo', 'Chute / branco', 'Distração'];
+       const todosTopicos = () => editalData.flatMap(s => s.topics.map(t => ({ ...t, area: s.area, provaArea: !!s.prova })));
+       const topicoPorId = id => { for (const s of editalData) { const t = s.topics.find(x => x.id === id); if (t) return { ...t, area: s.area, provaArea: !!s.prova }; } return null; };
+       const topicoState = id => { if (!appState.topicos[id]) appState.topicos[id] = {}; return appState.topicos[id]; };
+       const minutosTopico = id => (appState.pomodoroLog || []).filter(p => p.topico === id).reduce((a, p) => a + (p.minutos || 0), 0);
+       function goTab(tabId) {
+           const nav = [...document.querySelectorAll('.nav-item')].find(nv => (nv.getAttribute('onclick') || '').includes("'" + tabId + "'"));
+           if (nav) changeTab(tabId, nav);
+       }
+       // --- Repetição espaçada dos flashcards (SM-2 simplificado: errou = amanhã; acertou = 1 → 3 → ×2,2) ---
+       const srsDe = f => (f.srs && f.srs.due) ? f.srs : { due: hojeLocal(), ivl: 0, reps: 0, lapses: 0, last: '' };
+       function srsGrade(card, ok) {
+           const s = srsDe(card);
+           const hoje = hojeLocal();
+           if (ok) { s.reps = (s.reps || 0) + 1; s.ivl = !s.ivl ? 1 : (s.ivl === 1 ? 3 : Math.min(120, Math.round(s.ivl * 2.2))); }
+           else { s.lapses = (s.lapses || 0) + 1; s.ivl = 1; }
+           s.last = hoje; s.due = addDias(hoje, s.ivl);
+           card.srs = s;
+       }
+       const cardsVencidos = () => appState.flashcards.filter(f => srsDe(f).due <= hojeLocal());
+       function topicosRevisar() {
+           const hoje = hojeLocal();
+           return todosTopicos().filter(t => {
+               if (!appState.checklist[t.id]) return false;
+               const st = appState.topicos[t.id] || {};
+               const ref = st.lastReview || st.lastDone || '';
+               if (!ref) return true; // concluído antes do controle de datas: entra na fila de revisão
+               return diasEntre(ref, hoje) >= DIAS_REVISAO;
+           });
+       }
+       const errosRecentes = () => (appState.erros || []).filter(e => !e.revisado && diasEntre(e.data, hojeLocal()) >= 0 && diasEntre(e.data, hojeLocal()) <= 7);
+       // --- Central de Revisão ---
+       function renderRevisao() {
+           const elGrid = document.getElementById('rev-cards');
+           if (!elGrid) return;
+           const cards = cardsVencidos(), topicos = topicosRevisar(), erros = errosRecentes();
+           const m = {};
+           appState.questoes.forEach(q => { const k = q.materia || 'Geral'; m[k] = m[k] || { t: 0, a: 0 }; m[k].t += q.total; m[k].a += q.acertos; });
+           const fracas = Object.entries(m).filter(([, v]) => v.t >= 20 && v.a / v.t < 0.6).sort((a, b) => a[1].a / a[1].t - b[1].a / b[1].t);
+           elGrid.innerHTML = `
+               <div class="rev-mini ${cards.length ? 'warn' : ''}"><div class="rev-num">${cards.length}</div><div class="rev-label">flashcards vencem hoje</div></div>
+               <div class="rev-mini ${topicos.length ? 'warn' : ''}"><div class="rev-num">${topicos.length}</div><div class="rev-label">tópicos para revisitar</div></div>
+               <div class="rev-mini ${erros.length ? 'warn' : ''}"><div class="rev-num">${erros.length}</div><div class="rev-label">erros recentes abertos</div></div>
+               <div class="rev-mini"><div class="rev-num">${fracas.length}</div><div class="rev-label">disciplinas abaixo de 60%</div></div>`;
+           document.getElementById('rev-cards-list').innerHTML = cards.length
+               ? cards.slice(0, 8).map(f => `<div class="rev-item"><span class="pill pill-bad">venceu ${dataBR(srsDe(f).due).slice(0, 5)}</span><div class="grow">${esc(f.front.length > 70 ? f.front.slice(0, 67) + '…' : f.front)}</div></div>`).join('') + (cards.length > 8 ? `<div class="nota">+ ${cards.length - 8} outros cards…</div>` : '')
+               : '<p class="nota">Nenhum card vencido. Crie flashcards e revise em sessão para alimentar a agenda.</p>';
+           document.getElementById('rev-topicos-list').innerHTML = topicos.length
+               ? topicos.slice(0, 8).map(t => {
+                   const st = appState.topicos[t.id] || {};
+                   const ref = st.lastReview || st.lastDone || '';
+                   return `<div class="rev-item"><div class="grow">${esc(t.t.length > 60 ? t.t.slice(0, 57) + '…' : t.t)}<small>${esc(t.area)}${ref ? ' • concluído em ' + dataBR(ref) : ''}</small></div><button class="mini-btn ok" onclick="marcarTopicoRevisado('${t.id}')"><i class="fas fa-check"></i> Revisei</button></div>`;
+               }).join('') + (topicos.length > 8 ? `<div class="nota">+ ${topicos.length - 8} outros tópicos…</div>` : '')
+               : '<p class="nota">Nenhum tópico com 14+ dias sem revisão.</p>';
+           document.getElementById('rev-erros-list').innerHTML = erros.length
+               ? erros.slice(0, 8).map(e => `<div class="rev-item"><div class="grow">${esc(e.causa)} — ${esc(e.materia || 'Geral')}<small>${dataBR(e.data)}${e.nota ? ' • ' + esc(e.nota.slice(0, 50)) : ''}</small></div><button class="mini-btn ok" onclick="marcarErroRevisado(${e.id})"><i class="fas fa-check"></i> Revisei</button></div>`).join('')
+               : '<p class="nota">Nenhum erro recente em aberto.</p>';
+           document.getElementById('rev-fracas-list').innerHTML = fracas.length
+               ? fracas.map(([k, v]) => `<div class="rev-item"><div class="grow">${esc(k)}<small>${v.t} questões registradas</small></div><span class="pill pill-bad">${Math.round(v.a / v.t * 100)}%</span></div>`).join('')
+               : '<p class="nota">Sem disciplinas abaixo de 60% (com 20+ questões registradas).</p>';
+       }
+       function marcarTopicoRevisado(id) {
+           topicoState(id).lastReview = hojeLocal();
+           saveState(true, true);
+           renderRevisao(); renderChecklist();
+       }
+       function marcarErroRevisado(id) {
+           const e = appState.erros.find(x => x.id === id);
+           if (e) { e.revisado = true; saveState(true, true); renderRevisao(); renderErros(); }
+       }
+       // --- Sessão guiada de revisão ---
+       let revSessao = null, revTimer = null;
+       function iniciarRevisao() {
+           const itens = [
+               ...cardsVencidos().map(f => ({ tipo: 'card', ref: f.id })),
+               ...topicosRevisar().map(t => ({ tipo: 'topico', ref: t.id }))
+           ];
+           if (!itens.length) return alert('Nada pendente hoje por aqui. Quando houver flashcards vencidos ou tópicos com 14+ dias sem revisão, eles aparecem nesta fila.');
+           revSessao = { itens, idx: 0, inicio: Date.now(), virado: false };
+           document.getElementById('rev-sessao-card').style.display = 'block';
+           revTimer = setInterval(revTick, 1000);
+           revRenderItem();
+           document.getElementById('rev-sessao-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+       }
+       function revTick() {
+           if (!revSessao) return;
+           const elapsed = Math.floor((Date.now() - revSessao.inicio) / 1000);
+           const el = document.getElementById('rev-sess-info');
+           if (el) el.textContent = `Item ${Math.min(revSessao.idx + 1, revSessao.itens.length)}/${revSessao.itens.length} • ${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+       }
+       function revRenderItem() {
+           const s = revSessao; if (!s) return;
+           const item = s.itens[s.idx];
+           const body = document.getElementById('rev-sess-body');
+           const acts = document.getElementById('rev-sess-actions');
+           document.getElementById('rev-sess-bar').style.width = Math.round(s.idx / s.itens.length * 100) + '%';
+           revTick();
+           if (item.tipo === 'card') {
+               const f = appState.flashcards.find(x => x.id === item.ref);
+               if (!f) return revProximo();
+               body.innerHTML = `<div>${s.virado ? `<span class="back">${esc(f.back)}</span>` : esc(f.front)}</div>`;
+               acts.innerHTML = s.virado
+                   ? `<button class="btn btn-success" onclick="revResponder(true)"><i class="fas fa-check"></i> Acertei</button>
+                      <button class="btn" style="background:rgba(239,68,68,.2); color:#FCA5A5;" onclick="revResponder(false)"><i class="fas fa-xmark"></i> Errei</button>`
+                   : `<button class="btn btn-primary" onclick="revVirar()"><i class="fas fa-rotate"></i> Ver resposta</button>
+                      <button class="mini-btn" onclick="revProximo()">Pular</button>
+                      <button class="mini-btn danger" onclick="encerrarRevisao(false)">Encerrar</button>`;
+           } else {
+               const t = topicoPorId(item.ref);
+               if (!t) return revProximo();
+               body.innerHTML = `<div><strong>${esc(t.t)}</strong><br><small style="color:var(--text-muted); font-size:.8rem;">${esc(t.area)}</small></div>`;
+               acts.innerHTML = `<button class="btn btn-success" onclick="revTopicoRevisado()"><i class="fas fa-check"></i> Revisei este tópico</button>
+                      <button class="mini-btn" onclick="revProximo()">Pular</button>
+                      <button class="mini-btn danger" onclick="encerrarRevisao(false)">Encerrar</button>`;
+           }
+       }
+       function revVirar() { revSessao.virado = true; revRenderItem(); }
+       function revResponder(ok) {
+           const item = revSessao.itens[revSessao.idx];
+           const f = appState.flashcards.find(x => x.id === item.ref);
+           if (f) srsGrade(f, ok);
+           revProximo();
+       }
+       function revTopicoRevisado() {
+           const item = revSessao.itens[revSessao.idx];
+           topicoState(item.ref).lastReview = hojeLocal();
+           revProximo();
+       }
+       function revProximo() {
+           if (!revSessao) return;
+           revSessao.idx++; revSessao.virado = false;
+           if (revSessao.idx >= revSessao.itens.length) encerrarRevisao(true);
+           else revRenderItem();
+       }
+       function encerrarRevisao(completa) {
+           const s = revSessao; if (!s) return;
+           clearInterval(revTimer);
+           const minutos = Math.max(1, Math.round((Date.now() - s.inicio) / 60000));
+           const total = s.itens.length;
+           document.getElementById('rev-sessao-card').style.display = 'none';
+           revSessao = null;
+           saveState(true, true);
+           renderRevisao(); renderFlashcards(); renderChecklist();
+           if (completa) setTimeout(() => alert(`Sessão concluída: ${total} itens revisados em ~${minutos} min. A agenda dos cards foi atualizada (erros voltam amanhã; acertos espaçam).`), 200);
+       }
+       // --- Caderno de Erros ---
+       let erroCausaSel = '';
+       function renderErroCausas() {
+           const el = document.getElementById('erro-causas');
+           if (el) el.innerHTML = CAUSAS_ERRO.map(c => `<button type="button" class="chip ${c === erroCausaSel ? 'sel' : ''}" onclick="selErroCausa('${c}')">${c}</button>`).join('');
+       }
+       function selErroCausa(c) { erroCausaSel = c; renderErroCausas(); }
+       function addErro() {
+           const data = document.getElementById('erro-data').value;
+           const materia = document.getElementById('erro-materia').value;
+           const topico = document.getElementById('erro-topico').value;
+           const nota = document.getElementById('erro-nota').value.trim();
+           if (!data) return alert('Escolha a data do erro.');
+           if (data > hojeLocal()) return alert('Não é possível registrar data futura.');
+           if (!erroCausaSel) return alert('Escolha a causa do erro.');
+           appState.erros.push({ id: Date.now(), data, materia, topico, causa: erroCausaSel, nota, revisado: false });
+           document.getElementById('erro-nota').value = '';
+           saveState(true, true);
+           renderErros(); renderRevisao();
+       }
+       function deleteErro(id) { appState.erros = appState.erros.filter(e => e.id !== id); saveState(); renderErros(); renderRevisao(); }
+       function toggleErroRevisado(id) {
+           const e = appState.erros.find(x => x.id === id);
+           if (e) { e.revisado = !e.revisado; saveState(); renderErros(); renderRevisao(); }
+       }
+       function renderErros() {
+           const hist = document.getElementById('erros-history');
+           if (!hist) return;
+           const ordenadas = [...appState.erros].sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
+           hist.innerHTML = ordenadas.map(e => {
+               const tp = e.topico ? topicoPorId(e.topico) : null;
+               return `<tr><td>${dataBR(esc(e.data))}</td><td>${esc(e.materia || 'Geral')}</td><td>${esc(e.causa)}</td>
+               <td>${esc(e.nota || '')}${tp ? `<br><small style="color:var(--text-muted);">${esc(tp.t.slice(0, 60))}</small>` : ''}</td>
+               <td><button class="mini-btn ${e.revisado ? 'ok' : ''}" onclick="toggleErroRevisado(${e.id})">${e.revisado ? '<i class="fas fa-check"></i> Sim' : 'Pendente'}</button></td>
+               <td><button onclick="deleteErro(${e.id})" aria-label="Excluir erro" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;"><i class="fas fa-trash"></i></button></td></tr>`;
+           }).join('') || '<tr><td colspan="6">Nenhum erro registrado ainda.</td></tr>';
+           const porCausa = {};
+           appState.erros.forEach(e => porCausa[e.causa] = (porCausa[e.causa] || 0) + 1);
+           const entradas = Object.entries(porCausa).sort((a, b) => b[1] - a[1]);
+           const max = entradas.length ? entradas[0][1] : 1;
+           document.getElementById('erros-pareto').innerHTML = entradas.length
+               ? entradas.map(([k, v]) => `<div class="pareto-row"><span class="p-label">${esc(k)}</span><span class="p-bar"><div style="width:${Math.round(v / max * 100)}%"></div></span><span class="p-val">${v}</span></div>`).join('')
+               : '<p class="nota">O Pareto aparece quando você registrar erros: a barra maior é a causa que mais derruba sua nota.</p>';
+       }
+       // --- Painel do tópico (nota, link, estatísticas) ---
+       let topicoAbertoId = null;
+       function abrirTopico(id, ev) {
+           if (ev) ev.stopPropagation();
+           const t = topicoPorId(id); if (!t) return;
+           topicoAbertoId = id;
+           const st = appState.topicos[id] || {};
+           const fc = appState.flashcards.filter(f => f.topico === id).length;
+           const errosT = appState.erros.filter(e => e.topico === id).length;
+           const mins = minutosTopico(id);
+           const feito = !!appState.checklist[id];
+           document.getElementById('topico-modal-card').innerHTML = `
+               <h3>${esc(t.t)}</h3>
+               <div class="modal-area">${esc(t.area)}</div>
+               <div>${t.n ? `<span class="tag-2022" style="margin-left:0;">${t.n} em 2022</span>` : ''}${t.inc ? `<span class="tag-inc" style="margin-left:6px;">${esc(t.inc)}</span>` : ''}${feito ? '<span class="tag-note">concluído</span>' : ''}</div>
+               <div class="modal-stats">
+                   <div class="modal-stat"><b>${st.lastDone ? dataBR(st.lastDone) : '—'}</b><span>Concluído em</span></div>
+                   <div class="modal-stat"><b>${st.lastReview ? dataBR(st.lastReview) : '—'}</b><span>Última revisão</span></div>
+                   <div class="modal-stat"><b>${mins}</b><span>Min. de foco</span></div>
+                   <div class="modal-stat"><b>${fc}</b><span>Flashcards</span></div>
+                   <div class="modal-stat"><b>${errosT}</b><span>Erros</span></div>
+               </div>
+               <div class="form-group"><label><i class="fas fa-note-sticky"></i> Anotação</label>
+                   <textarea id="topico-nota" rows="3" placeholder="Resumo, macete, ponto frágil...">${esc(st.note || '')}</textarea></div>
+               <div class="form-group"><label><i class="fas fa-link"></i> Link de estudo (videoaula, PDF, lei...)</label>
+                   <input type="url" id="topico-link" placeholder="https://..." value="${esc(st.link || '')}"></div>
+               ${st.link ? `<p style="margin-bottom:6px;"><a href="${esc(st.link)}" target="_blank" rel="noopener" style="color:var(--accent);"><i class="fas fa-arrow-up-right-from-square"></i> Abrir link salvo</a></p>` : ''}
+               <div class="modal-actions">
+                   <button class="btn btn-primary" onclick="salvarTopico()"><i class="fas fa-save"></i> Salvar</button>
+                   <button class="mini-btn ok" onclick="marcarTopicoRevisado(topicoAbertoId); fecharTopico();"><i class="fas fa-check"></i> Marcar revisado</button>
+                   <button class="mini-btn" onclick="pomodoroParaTopico(topicoAbertoId)"><i class="fas fa-stopwatch"></i> Pomodoro nele</button>
+                   <button class="mini-btn danger" onclick="fecharTopico()">Fechar</button>
+               </div>`;
+           document.getElementById('topico-modal').classList.add('show');
+       }
+       function fecharTopico() { document.getElementById('topico-modal').classList.remove('show'); topicoAbertoId = null; }
+       function salvarTopico() {
+           if (topicoAbertoId == null) return;
+           const st = topicoState(topicoAbertoId);
+           st.note = document.getElementById('topico-nota').value.trim();
+           st.link = document.getElementById('topico-link').value.trim();
+           saveState(false);
+           fecharTopico();
+           renderChecklist();
+           showToast();
+       }
+       function pomodoroParaTopico(id) {
+           const sel = document.getElementById('pomodoro-topico');
+           if (sel) sel.value = id || '';
+           fecharTopico();
+           goTab('pomodoro');
+       }
+       function renderPomodoroLog() {
+           const el = document.getElementById('pomodoro-log');
+           if (!el) return;
+           const lista = [...(appState.pomodoroLog || [])].sort((a, b) => b.id - a.id).slice(0, 10);
+           el.innerHTML = lista.length ? lista.map(p => {
+               const tp = p.topico ? topicoPorId(p.topico) : null;
+               return `<div class="rev-item"><div class="grow">${tp ? esc(tp.t.length > 56 ? tp.t.slice(0, 53) + '…' : tp.t) : 'Foco livre'}<small>${dataBR(p.data)}</small></div><span class="pill pill-ok">${p.minutos} min</span></div>`;
+           }).join('') : '<p class="nota">Complete um ciclo de foco e ele aparece aqui, vinculado ao tópico escolhido.</p>';
+       }
+       // --- Painel: revisão de hoje + próxima ação sugerida ---
+       function proximaAcao() {
+           const pendentes = todosTopicos().filter(t => !appState.checklist[t.id]);
+           const score = t => (t.n || 0) * 3 + (t.provaArea ? 2 : 0) + (t.inc ? 1 : 0);
+           if (pendentes.length) { pendentes.sort((a, b) => score(b) - score(a)); return { tipo: 'estudar', topico: pendentes[0] }; }
+           const rev = topicosRevisar();
+           if (rev.length) return { tipo: 'revisar', topico: rev[0] };
+           return null;
+       }
+       function renderPainelExtras() {
+           const elR = document.getElementById('dash-revisao');
+           if (!elR) return;
+           const cards = cardsVencidos().length, tops = topicosRevisar().length;
+           elR.textContent = cards + tops;
+           document.getElementById('dash-revisao-det').textContent = `${cards} flashcards • ${tops} tópicos na fila`;
+           const elA = document.getElementById('dash-acao'), elB = document.getElementById('dash-acao-btns');
+           const acao = proximaAcao();
+           if (!acao) {
+               elA.innerHTML = 'Tudo em dia. Use a Central de Revisão para manter o conteúdo vivo na memória.';
+               elB.innerHTML = `<button class="mini-btn" onclick="goTab('revisao')"><i class="fas fa-arrow-right"></i> Central de Revisão</button>`;
+               return;
+           }
+           const t = acao.topico;
+           elA.innerHTML = `${acao.tipo === 'revisar' ? 'Revisar' : 'Estudar'}: <strong style="color:var(--text-main);">${esc(t.t.length > 90 ? t.t.slice(0, 87) + '…' : t.t)}</strong><br><small>${esc(t.area)}${t.n ? ' • ' + t.n + ' itens em 2022' : ''}</small>`;
+           elB.innerHTML = `<button class="mini-btn" onclick="abrirTopico('${t.id}')"><i class="fas fa-note-sticky"></i> Abrir tópico</button><button class="mini-btn ok" onclick="pomodoroParaTopico('${t.id}')"><i class="fas fa-stopwatch"></i> Pomodoro</button>`;
+       }
+       // --- Simulado cronometrado (flashcards como banco de questões) ---
+       let sim = null, simTimerId = null;
+       function bancaSimulado() {
+           const v = document.getElementById('sim-banca').value;
+           if (v !== 'auto') return v;
+           return currentHubId === 'seepe' ? 'cebraspe' : 'multipla';
+       }
+       function iniciarSimulado() {
+           const qtdSel = document.getElementById('sim-qtd').value;
+           const qtd = qtdSel === '9999' ? Infinity : parseInt(qtdSel);
+           const mporq = parseInt(document.getElementById('sim-tempo').value) || 3;
+           const escopo = document.getElementById('sim-escopo').value;
+           let deck = escopo === 'vencidos' ? cardsVencidos() : [...appState.flashcards];
+           if (!deck.length) return alert(escopo === 'vencidos' ? 'Nenhum flashcard vence hoje. Mude a fonte para "Todos os flashcards" ou crie cards novos.' : 'Este edital ainda não tem flashcards. Crie cards na aba Flashcards para montar simulados.');
+           deck = deck.sort(() => Math.random() - 0.5).slice(0, Math.min(qtd, deck.length));
+           sim = { deck, idx: 0, acertos: 0, errosN: 0, branco: 0, banca: bancaSimulado(), rest: deck.length * mporq * 60, inicio: Date.now(), virado: false };
+           document.getElementById('sim-config-card').style.display = 'none';
+           document.getElementById('sim-result-card').style.display = 'none';
+           document.getElementById('sim-prova-card').style.display = 'block';
+           document.getElementById('sim-titulo').textContent = sim.banca === 'cebraspe' ? 'Simulado — regra Cebraspe (erro anula acerto)' : 'Simulado — múltipla escolha (sem desconto)';
+           document.getElementById('sim-timer').textContent = `${Math.floor(sim.rest / 60)}:${String(sim.rest % 60).padStart(2, '0')}`;
+           simTimerId = setInterval(() => {
+               sim.rest--;
+               if (sim.rest <= 0) { finalizarSimulado(true); return; }
+               const el = document.getElementById('sim-timer');
+               if (el) el.textContent = `${Math.floor(sim.rest / 60)}:${String(sim.rest % 60).padStart(2, '0')}`;
+           }, 1000);
+           simRenderItem();
+       }
+       function simRenderItem() {
+           if (!sim) return;
+           const f = sim.deck[sim.idx];
+           document.getElementById('sim-bar').style.width = Math.round(sim.idx / sim.deck.length * 100) + '%';
+           document.getElementById('sim-body').innerHTML = `<div><small style="display:block; color:var(--text-muted); margin-bottom:10px;">Questão ${sim.idx + 1} de ${sim.deck.length}</small>${sim.virado ? `<span class="back">${esc(f.back)}</span>` : esc(f.front)}</div>`;
+           document.getElementById('sim-actions').innerHTML = sim.virado
+               ? `<button class="btn btn-success" onclick="simMarcar('a')"><i class="fas fa-check"></i> Acertei</button>
+                  <button class="btn" style="background:rgba(239,68,68,.2); color:#FCA5A5;" onclick="simMarcar('e')"><i class="fas fa-xmark"></i> Errei</button>
+                  <button class="mini-btn" onclick="simMarcar('b')">Em branco</button>`
+               : `<button class="btn btn-primary" onclick="simVirar()"><i class="fas fa-rotate"></i> Ver resposta</button>
+                  <button class="mini-btn" onclick="simMarcar('b')">Em branco</button>
+                  <button class="mini-btn danger" onclick="finalizarSimulado(false)">Encerrar agora</button>`;
+       }
+       function simVirar() { sim.virado = true; simRenderItem(); }
+       function simMarcar(tipo) {
+           if (!sim) return;
+           const f = sim.deck[sim.idx];
+           if (tipo === 'a') { sim.acertos++; srsGrade(f, true); }
+           else if (tipo === 'e') { sim.errosN++; srsGrade(f, false); }
+           else sim.branco++;
+           sim.idx++; sim.virado = false;
+           if (sim.idx >= sim.deck.length) finalizarSimulado(false);
+           else simRenderItem();
+       }
+       function finalizarSimulado(porTempo) {
+           if (!sim) return;
+           clearInterval(simTimerId);
+           const respondidas = sim.acertos + sim.errosN + sim.branco;
+           const minutos = Math.max(1, Math.round((Date.now() - sim.inicio) / 60000));
+           let resultadoTxt, resultadoSalvo;
+           if (sim.banca === 'cebraspe') {
+               const saldo = sim.acertos - sim.errosN;
+               resultadoSalvo = `saldo ${saldo >= 0 ? '+' : ''}${saldo}`;
+               resultadoTxt = `<strong>Regra Cebraspe:</strong> ${sim.acertos} acertos − ${sim.errosN} erros = <strong style="color:${saldo >= 0 ? 'var(--success)' : 'var(--danger)'};">saldo ${saldo >= 0 ? '+' : ''}${saldo}</strong> (${sim.branco} em branco, sem desconto).`;
+           } else {
+               const base = sim.acertos + sim.errosN;
+               const pct = base ? Math.round(sim.acertos / base * 100) : 0;
+               resultadoSalvo = pct + '%';
+               resultadoTxt = `<strong>Múltipla escolha:</strong> ${sim.acertos}/${base} respondidas certas = <strong style="color:var(--success);">${pct}%</strong> (${sim.branco} em branco).`;
+           }
+           appState.simulados.push({ id: Date.now(), data: hojeLocal(), banca: sim.banca, total: respondidas, acertos: sim.acertos, erros: sim.errosN, branco: sim.branco, minutos, resultado: resultadoSalvo });
+           if (respondidas > 0) {
+               appState.questoes.push({ id: Date.now() + 1, data: hojeLocal(), materia: sim.banca === 'cebraspe' ? 'Simulado — Cebraspe' : 'Simulado — Múltipla escolha', total: respondidas, acertos: sim.acertos, erros: sim.errosN, branco: sim.branco, percentual: ((sim.acertos / respondidas) * 100).toFixed(1) });
+           }
+           document.getElementById('sim-prova-card').style.display = 'none';
+           document.getElementById('sim-result-card').style.display = 'block';
+           document.getElementById('sim-result').innerHTML = `${porTempo ? '<p style="color:#FCD34D;">Tempo esgotado — a prova foi encerrada automaticamente.</p>' : ''}<p>${resultadoTxt}</p><p class="nota">Duração: ~${minutos} min • Os cards voltaram para a agenda de revisão e o resultado entrou no histórico e no gráfico do painel.</p>`;
+           sim = null;
+           saveState(true, true);
+           renderSimulados(); renderQuestions(); renderRevisao(); renderFlashcards();
+       }
+       function fecharResultadoSimulado() {
+           document.getElementById('sim-result-card').style.display = 'none';
+           document.getElementById('sim-config-card').style.display = 'block';
+       }
+       function deleteSimulado(id) { appState.simulados = appState.simulados.filter(s => s.id !== id); saveState(); renderSimulados(); }
+       function renderSimulados() {
+           const hist = document.getElementById('sim-history');
+           if (!hist) return;
+           const ordenadas = [...appState.simulados].sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
+           hist.innerHTML = ordenadas.map(s => `
+               <tr><td>${dataBR(esc(s.data))}</td><td>${s.banca === 'cebraspe' ? 'Cebraspe' : 'Múltipla escolha'}</td><td>${s.total}</td>
+               <td style="color:var(--success); font-weight:bold;">${s.acertos}</td><td style="color:var(--danger);">${s.erros}</td><td>${s.branco}</td>
+               <td><strong>${esc(s.resultado)}</strong></td>
+               <td><button onclick="deleteSimulado(${s.id})" aria-label="Excluir simulado" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;"><i class="fas fa-trash"></i></button></td></tr>`).join('')
+               || '<tr><td colspan="8">Nenhum simulado feito ainda.</td></tr>';
+       }
+       // --- Laboratório de Redação ---
+       let redT = { id: null, elapsed: 0, running: false };
+       const redFmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+       function redIniciarPausar() {
+           const btn = document.getElementById('red-btn-timer');
+           if (redT.running) { clearInterval(redT.id); redT.running = false; btn.innerHTML = '<i class="fas fa-play"></i> Retomar'; return; }
+           redT.running = true; btn.innerHTML = '<i class="fas fa-pause"></i> Pausar';
+           redT.id = setInterval(() => {
+               redT.elapsed++;
+               const meta = (parseInt(document.getElementById('red-meta').value) || 45) * 60;
+               document.getElementById('red-timer').textContent = redFmt(redT.elapsed);
+               if (redT.elapsed === meta) { redIniciarPausar(); alert('Tempo da meta atingido. Relia e finalize sua redação.'); }
+           }, 1000);
+       }
+       function redResetar() {
+           clearInterval(redT.id); redT.running = false; redT.elapsed = 0;
+           document.getElementById('red-timer').textContent = '00:00';
+           document.getElementById('red-btn-timer').innerHTML = '<i class="fas fa-play"></i> Iniciar';
+       }
+       function redContar() {
+           const v = document.getElementById('red-texto').value;
+           document.getElementById('red-chars').textContent = v.length;
+           document.getElementById('red-linhas').textContent = v.trim() ? v.split('\n').reduce((a, l) => a + Math.max(1, Math.ceil(l.length / 55)), 0) : 0;
+       }
+       function aplicarTemaRedacao() {
+           const sel = document.getElementById('red-tema-sel');
+           if (sel.value) document.getElementById('red-tema').value = sel.value;
+       }
+       function sortearTemaRedacao() {
+           const temas = (HUB_META[currentHubId] && HUB_META[currentHubId].temasRedacao) || [];
+           if (!temas.length) return;
+           const t = temas[Math.floor(Math.random() * temas.length)];
+           document.getElementById('red-tema').value = t;
+           document.getElementById('red-tema-sel').value = t;
+       }
+       function salvarRedacao() {
+           const tema = document.getElementById('red-tema').value.trim();
+           const texto = document.getElementById('red-texto').value.trim();
+           if (!tema || !texto) return alert('Preencha o tema e escreva a redação antes de salvar.');
+           appState.redacoes.push({ id: Date.now(), data: hojeLocal(), tema, texto, minutos: Math.round(redT.elapsed / 60) });
+           document.getElementById('red-texto').value = '';
+           redContar(); redResetar();
+           saveState(true, true);
+           renderRedacoes();
+       }
+       function abrirRedacao(id) {
+           const r = appState.redacoes.find(x => x.id === id); if (!r) return;
+           document.getElementById('red-tema').value = r.tema;
+           document.getElementById('red-texto').value = r.texto;
+           redContar();
+           window.scrollTo({ top: 0, behavior: 'smooth' });
+       }
+       function excluirRedacao(id) { appState.redacoes = appState.redacoes.filter(r => r.id !== id); saveState(); renderRedacoes(); }
+       function renderRedacoes() {
+           const sel = document.getElementById('red-tema-sel');
+           if (!sel) return;
+           const temas = (HUB_META[currentHubId] && HUB_META[currentHubId].temasRedacao) || [];
+           const cur = sel.value;
+           sel.innerHTML = '<option value="">— escolher tema do edital —</option>' + temas.map(t => `<option>${esc(t)}</option>`).join('');
+           sel.value = cur;
+           const lista = [...appState.redacoes].sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
+           document.getElementById('red-list').innerHTML = lista.length ? lista.map(r => `
+               <div class="rev-item"><div class="grow"><strong>${esc(r.tema.length > 70 ? r.tema.slice(0, 67) + '…' : r.tema)}</strong>
+               <small>${dataBR(r.data)} • ${r.texto.length} caracteres${r.minutos ? ' • ~' + r.minutos + ' min' : ''}</small></div>
+               <button class="mini-btn" onclick="abrirRedacao(${r.id})"><i class="fas fa-folder-open"></i> Abrir</button>
+               <button class="mini-btn danger" onclick="excluirRedacao(${r.id})"><i class="fas fa-trash"></i></button></div>`).join('')
+               : '<p class="nota">Nenhum rascunho salvo neste edital ainda.</p>';
+       }
+       // --- Backups na nuvem (subcoleção hubProgress/{uid}/backups, máx. 10) ---
+       const BACKUP_MAX = 10;
+       function cloudBackupsCol() { return cloudDoc().collection('backups'); }
+       function cloudBackupAuto() {
+           if (!cloudReady()) return;
+           const m = loadSyncMeta(); const hoje = hojeLocal();
+           if (m.lastBackupDay === hoje) return;
+           m.lastBackupDay = hoje; saveSyncMeta(m);
+           cloudBackupAdd('automático');
+       }
+       function cloudBackupAdd(kind) {
+           if (!cloudReady()) return Promise.resolve();
+           return cloudBackupsCol().add({
+               data: serializeRoot(), kind,
+               clientCreatedAt: new Date().toISOString(),
+               createdAt: window.firebase.firestore.FieldValue.serverTimestamp()
+           }).then(() => cloudBackupPrune()).catch(e => console.error(e));
+       }
+       function cloudBackupPrune() {
+           return cloudBackupsCol().orderBy('clientCreatedAt', 'desc').get().then(q => {
+               q.docs.slice(BACKUP_MAX).forEach(d => d.ref.delete().catch(() => {}));
+           }).catch(() => {});
+       }
+       function abrirBackups() {
+           if (!isCloudConfigured() || !window.firebase) return alert('A nuvem não está disponível agora. Faça login com o Google para usar os backups.');
+           if (!currentUser) return cloudLoginToggle();
+           document.getElementById('backups-modal').classList.add('show');
+           listarBackups();
+       }
+       function fecharBackups() { document.getElementById('backups-modal').classList.remove('show'); }
+       function listarBackups() {
+           const el = document.getElementById('backups-list');
+           el.innerHTML = '<p class="nota">Carregando…</p>';
+           cloudBackupsCol().orderBy('clientCreatedAt', 'desc').limit(BACKUP_MAX).get().then(q => {
+               if (q.empty) { el.innerHTML = '<p class="nota">Nenhum backup ainda. Uma cópia automática é criada uma vez por dia quando o progresso sincroniza.</p>'; return; }
+               el.innerHTML = q.docs.map(d => {
+                   const b = d.data();
+                   let kb = '';
+                   try { kb = Math.max(1, Math.round((b.data || '').length / 1024)) + ' KB'; } catch (e) {}
+                   return `<div class="backup-row"><div class="grow"><strong>${dataBR((b.clientCreatedAt || '').slice(0, 10))} ${(b.clientCreatedAt || '').slice(11, 16)}</strong><br><small style="color:var(--text-muted);">${esc(b.kind || 'automático')} • ${kb}</small></div>
+                   <button class="mini-btn ok" onclick="restaurarBackup('${d.id}')"><i class="fas fa-rotate-left"></i> Restaurar</button></div>`;
+               }).join('');
+           }).catch(e => { console.error(e); el.innerHTML = '<p class="nota">Não consegui listar os backups (verifique as regras do Firestore e a internet).</p>'; });
+       }
+       function restaurarBackup(docId) {
+           if (!confirm('Restaurar SUBSTITUI o progresso atual (nos dois editais) pelo backup escolhido.\nUm backup de segurança do estado atual será criado antes.\n\nContinuar?')) return;
+           cloudBackupAdd('segurança (antes de restaurar)').then(() =>
+               cloudBackupsCol().doc(docId).get()
+           ).then(snap => {
+               const b = snap.data();
+               if (!b || !b.data) throw new Error('vazio');
+               adoptRemoteRoot(b.data, b.clientCreatedAt || new Date().toISOString());
+               return cloudPush();
+           }).then(() => {
+               fecharBackups();
+               alert('Backup restaurado e sincronizado.');
+           }).catch(e => { console.error(e); alert('Não consegui restaurar este backup.'); });
+       }
+       function criarBackupManual() {
+           if (!cloudReady()) return;
+           cloudBackupAdd('manual').then(() => listarBackups());
+       }
+       // --- PWA: instalação e offline básico ---
+       function registerSW() {
+           if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+               window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+           }
        }
        // IMPORT / EXPORT (BACKUP) — exporta os DOIS hubs; backup antigo (só SEE/PE) entra no SEE/PE e mantém Vitória
        function exportData() {
@@ -1307,6 +2225,7 @@
                if (hashStr(serializeRoot()) === m.remoteHash) m.dirtyAt = null;
                saveSyncMeta(m);
                setCloudStatus('Nuvem: sincronizado às ' + horaSync(clientTime), 'synced');
+               cloudBackupAuto(); // 1 cópia de segurança por dia na subcoleção backups (máx. 10)
            }).catch(e => {
                console.error(e);
                setCloudStatus('Nuvem: erro ao sincronizar (tentarei no próximo salvamento)', 'error');
@@ -1417,10 +2336,14 @@
        const qDataInput = document.getElementById('q-data');
        qDataInput.value = todayString;
        qDataInput.setAttribute('max', todayString);
+       registerSW();
        initCloud();
        applyHubUI(currentHubId);
        updateTimerDisplay();
+       const erroDataInit = document.getElementById('erro-data');
+       if (erroDataInit) { erroDataInit.value = todayString; erroDataInit.setAttribute('max', todayString); }
+       renderErroCausas();
    </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fc7ae69b1919aa',t:'MTc5ODI1MDMwMg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fc7ae69b1919aa',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
