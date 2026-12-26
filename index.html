@@ -177,6 +177,19 @@
        @media (max-width: 720px) { .pr-alt-grid { grid-template-columns: 1fr; } }
        .pr-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
        @media (max-width: 720px) { .pr-meta-grid { grid-template-columns: 1fr; } }
+       .roteiro-fase { margin: 26px 0 12px; font-size: .8rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); }
+       .roteiro-fase:first-child { margin-top: 4px; }
+       .roteiro-item { display: flex; gap: 14px; align-items: flex-start; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; }
+       .roteiro-item.feito { border-color: var(--success); opacity: .85; }
+       .roteiro-num { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), #2563EB); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: .95rem; }
+       .roteiro-item.feito .roteiro-num { background: var(--success); }
+       .roteiro-main { flex: 1; min-width: 0; }
+       .roteiro-titulo { color: var(--text-main); font-weight: 700; line-height: 1.45; }
+       .roteiro-agora { display: inline-block; margin-left: 8px; font-size: .68rem; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #102A43; background: #FCD34D; border-radius: 999px; padding: 2px 9px; vertical-align: middle; }
+       .roteiro-meta { color: var(--text-muted); font-size: .82rem; margin-top: 4px; line-height: 1.7; }
+       .roteiro-dica { color: var(--text-muted); font-size: .88rem; line-height: 1.5; margin-top: 6px; }
+       .roteiro-acoes { flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; }
+       @media (max-width: 720px) { .roteiro-item { flex-wrap: wrap; } .roteiro-acoes { flex-direction: row; } }
        /* Navegação de mês e etiquetas */
        .month-nav { display: flex; align-items: center; gap: 10px; }
        .month-btn { background: transparent; border: 1px solid var(--border); color: var(--accent); width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 1rem; }
@@ -321,6 +334,7 @@
        </div>
        <div class="nav-menu">
            <div class="nav-item active" onclick="changeTab('painel', this)"><i class="fas fa-chart-pie"></i> Painel Geral</div>
+           <div class="nav-item" onclick="changeTab('comecar', this)"><i class="fas fa-route"></i> Por onde começar</div>
            <div class="nav-item" onclick="changeTab('revisao', this)"><i class="fas fa-rotate"></i> Central de Revisão</div>
            <div class="nav-item" onclick="changeTab('frequencia', this)"><i class="fas fa-chart-bar"></i> Frequência dos Assuntos</div>
            <div class="nav-item" onclick="changeTab('plano', this)"><i class="fas fa-list-check"></i> Acompanhar Edital</div>
@@ -408,6 +422,14 @@
                        <div id="calendar-grid" class="calendar-grid"></div>
                    </div>
                </div>
+           </section>
+           <!-- POR ONDE COMEÇAR -->
+           <section id="comecar" class="section">
+               <h2 class="title">Por onde começar</h2>
+               <p class="nota" id="comecar-nota" style="margin-bottom:12px;">Roteiro de estudo em ordem: pré-requisitos e incidência primeiro. Marcar feito aqui ou no checklist é o mesmo progresso.</p>
+               <div id="comecar-progresso" class="nota" style="margin-bottom:8px;"></div>
+               <div class="pr-bar" style="margin-bottom:20px;"><div id="comecar-barra" style="width:0%"></div></div>
+               <div id="comecar-lista"></div>
            </section>
            <!-- CENTRAL DE REVISÃO -->
            <section id="revisao" class="section">
@@ -637,7 +659,7 @@
            </section>
            <!-- PERGUNTAS RÁPIDAS A-E -->
            <section id="perguntas-rapidas" class="section">
-               <h2 class="title">Perguntas Rápidas</h2>
+               <h2 class="title">Perguntas Rápidas A–E</h2>
                <p class="nota" style="margin-bottom:15px;">Treino diário relâmpago: escolha a dificuldade e o tópico, responda sem consultar e veja a explicação na hora. Você pode importar pacotes de perguntas gerados a partir do edital/assunto — mesmo padrão dos flashcards, com dificuldade declarada.</p>
                <div class="card" style="margin-bottom: 25px;">
                    <h3><i class="fas fa-bolt"></i> Treino rápido do dia</h3>
@@ -1519,6 +1541,7 @@
            renderQuestions();
            renderFlashcards();
            renderPerguntasRapidas();
+           renderComecar();
            renderDicas();
            renderRevisao();
            renderErros();
@@ -2225,6 +2248,163 @@
        function encerrarTreinoRapido() {
            treinoRapido = null;
            renderPerguntasRapidas();
+       }
+       // POR ONDE COMEÇAR: roteiro ordenado por pré-requisitos e incidência (ids dos tópicos de cada edital)
+       const ROTEIRO_ORDEM = {
+           seepe: [
+               {fase: 'Fase 1 — Base que destrava tudo'},
+               ['chk_0_0', 'Maior incidência de Português na prova de 2022 (n=10): destrava enunciados, alternativas e a discursiva.'],
+               ['pt_tipos', 'Tipos e gêneros textuais (n=2): apoio direto para interpretar e escrever.'],
+               ['chk_0_2', 'Mecanismos de coesão (n=3): ponte entre interpretação e reescrita.'],
+               ['chk_0_1', 'Reescrita de frases e parágrafos (n=3): típico de Cebraspe.'],
+               ['chk_2_0', 'Pré-requisito de toda a Biologia: organelas explicam energia, fisiologia e genética.'],
+               ['chk_2_6', 'Microscopia (n=4): cai junto de célula — tipos de microscópio e escalas.'],
+               'chk_2_4',
+               ['chk_2_5', 'Respiração celular (n=2): monte o trio fotossíntese × respiração × fermentação.'],
+               'chk_2_3',
+               ['leg_ldb', 'Espinha dorsal da Legislação: estrutura da educação básica.'],
+               ['inf_google', 'Google Classroom/Docs/Planilhas (n=5): ganho rápido e seguro de pontos.'],
+               ['chk_1_0', 'Estrutura da discursiva no padrão Cebraspe: tese, argumentos e conclusão.'],
+               ['chk_1_5', 'Hábito: 1 texto por semana desde já, respeitando o limite de 30 linhas.'],
+               {fase: 'Fase 2 — Núcleo de Biologia (célula → genética → evolução → ecologia)'},
+               'chk_2_1', 'chk_2_2',
+               ['chk_5_0', 'Gene e código genético: pré-requisito antes de Mendel.'],
+               'chk_5_1', 'chk_5_2',
+               ['chk_3_0', 'Origem da vida antes das teorias evolutivas.'],
+               'chk_3_1',
+               ['chk_3_2', 'Darwin (n=3): seleção natural e derivações para questões.'],
+               'chk_3_4', 'pbterra_reinos', 'chk_3_5', 'chk_3_3', 'chk_3_6',
+               ['bio_ecobase', 'Conceitos básicos de ecologia: vocabulário usado em todas as questões da área.'],
+               'chk_5_3', 'chk_5_6', 'chk_5_4', 'chk_5_5', 'pbterra_decomp', 'pbterra_biomas',
+               {fase: 'Fase 3 — Corpo humano'},
+               'pbcorpo_tecido',
+               ['pbcorpo_tegumentar', 'Detalhe da mesclagem PB: tegumentar, sangue e tecido ósseo.'],
+               'pbcorpo_nutri', 'chk_4_0', 'chk_4_1', 'chk_4_2', 'chk_4_3', 'chk_4_4', 'chk_4_5',
+               {fase: 'Fase 4 — Ensino de Biologia, Pedagogia, Leis e Redação'},
+               ['chk_7_11', 'Currículo de Pernambuco — parte introdutória (n=5): documento que orienta a prova.'],
+               ['chk_7_6', 'Educação inclusiva (n=5): fundamentos legais e papel do professor.'],
+               'chk_6_5',
+               ['chk_6_3', 'TIC no ensino de Biologia (n=4).'],
+               ['chk_6_1', 'Abordagens metodológicas (n=3).'],
+               'chk_6_2', 'chk_6_0', 'chk_6_4',
+               ['ped_didform', 'Didática na formação do professor (n=3).'],
+               'chk_7_7', 'chk_7_3', 'chk_7_8', 'chk_7_0', 'chk_7_2', 'chk_7_9', 'chk_7_10', 'ped_ensapr', 'ped_relacao',
+               ['leg_cf', 'CF arts. 205–214 (n=2): base constitucional da educação.'],
+               'leg_eca', 'leg_lbi', 'leg_pee',
+               ['leg_est', 'Estatuto do Servidor de PE (n=4): estágio probatório, direitos e penalidades.'],
+               ['adm_agentes', 'Agentes públicos (n=5): maior incidência em Direito Administrativo.'],
+               'adm_org', 'adm_poderes', 'adm_estado', 'adm_atos', 'adm_controle',
+               'leg_fundeb', 'leg_bncc_atual', 'leg_10639', 'leg_dcnef', 'leg_dcnem', 'leg_refem',
+               'chk_1_1', 'chk_1_2', 'chk_1_3', 'chk_1_4', 'chk_1_6',
+               {fase: 'Fase 5 — Mesclagens EF2 e reforço (Química, Física, Terra, RLM)'},
+               'pbq_materia', 'pbq_misturas', 'pbq_transform', 'pbq_atomo', 'pbq_tabela', 'pbq_ligacoes', 'pbq_funcoes', 'pbq_balance', 'pbq_org',
+               'pbf_grandezas', 'pbf_energia', 'pbf_forca', 'pbf_newton', 'pbf_calor', 'pbf_ondas', 'pbf_eletric', 'pbf_moderna',
+               'pbterra_universo', 'pbterra_agua', 'pbterra_ar', 'pbterra_placas',
+               ['pbrlm_razao', 'Razão, proporção e porcentagem: base para sequências e probabilidade.'],
+               'pbrlm_conj', 'pbrlm_logica', 'pbrlm_seq', 'pbrlm_comb', 'pbrlm_geom'
+           ],
+           vitoria: [
+               {fase: 'Fase 1 — Mapa da BNCC e base de Matéria e Energia'},
+               ['vsa_ens_bncc', 'Leia primeiro: as três unidades (Matéria e Energia, Vida e Evolução, Terra e Universo) organizam todo o edital de Ciências.'],
+               ['vsa_quim_materia', 'Matéria e estados físicos: pré-requisito para misturas e transformações.'],
+               'vsa_mat_misturas',
+               ['vsa_quim_transform', 'Transformações químicas e conservação da massa.'],
+               'vsa_mat_sinteticos',
+               ['vsa_pt_texto', 'Interpretação/coesão: Português vale 10 questões na prova IBAM — comece pelo que mais cai.'],
+               ['vsa_leg_ldb', 'LDB: estrutura da educação básica, base da Legislação municipal/estadual.'],
+               ['vsa_ens_alfabet', 'Alfabetização científica e ensino por investigação: lente pedagógica das questões de Ciências.'],
+               ['vsa_red_estrutura', 'Estrutura dissertativa IBAM/ADM&TEC: comece cedo, 1 texto por semana.'],
+               {fase: 'Fase 2 — Matéria e Energia a fundo (Química e Física EF2)'},
+               'vsa_quim_atomo', 'vsa_quim_ligacoes', 'vsa_quim_balance',
+               ['vsa_mat_quant', 'Aspectos quantitativos: vem depois de balanceamento.'],
+               'vsa_fis_grandezas',
+               ['vsa_fis_energia', 'Energia e conservação: ponte para calor, máquinas e circuitos.'],
+               'vsa_mat_energia', 'vsa_fis_forca', 'vsa_mat_maquinas', 'vsa_fis_calor', 'vsa_mat_calor', 'vsa_mat_circuitos', 'vsa_fis_eletric', 'vsa_fis_ondas',
+               ['vsa_mat_estrutura', 'Estrutura da matéria e radiações na saúde: fecha o bloco após átomo/ligações.'],
+               {fase: 'Fase 3 — Vida e Evolução'},
+               'vsa_vida_celula',
+               ['vsa_vida_ecossistemas', 'Ecossistemas e impactos: base para biodiversidade e evolução.'],
+               'vsa_vida_sistemas', 'vsa_vida_saude', 'vsa_vida_repro',
+               ['vsa_vida_hered', 'Hereditariedade antes de evolução.'],
+               'vsa_vida_evol',
+               {fase: 'Fase 4 — Terra e Universo'},
+               'vsa_terra_forma', 'vsa_terra_sistema', 'vsa_terra_ar', 'vsa_terra_fenomenos', 'vsa_terra_astronomia',
+               {fase: 'Fase 5 — Ensino de Ciências, leis de Vitória e redação'},
+               'vsa_ens_experiment',
+               ['vsa_ens_inclusao', 'Inclusão no ensino de Ciências.'],
+               'vsa_leg_inclusao', 'vsa_leg_eca', 'vsa_leg_lbi',
+               ['vsa_ens_aval', 'Avaliação da aprendizagem em Ciências.'],
+               'vsa_ens_inter', 'vsa_ens_tic', 'vsa_ens_ambiental', 'vsa_ens_planej',
+               ['vsa_leg_pme_vsa', 'PME de Vitória (vigente e 2026–2036 em construção): atenção aos detalhes municipais.'],
+               'vsa_leg_cidade_educ', 'vsa_leg_lo_vsa', 'vsa_leg_pccr_vsa', 'vsa_leg_est', 'vsa_leg_fundeb', 'vsa_leg_10639', 'vsa_leg_pne', 'vsa_leg_bncc',
+               'vsa_pt_funcoes', 'vsa_pt_sem', 'vsa_pt_morf', 'vsa_pt_sint', 'vsa_pt_graf',
+               'vsa_red_temas', 'vsa_red_pratica'
+           ]
+       };
+       function renderComecar() {
+           const listaEl = document.getElementById('comecar-lista');
+           if (!listaEl) return;
+           const mapa = new Map();
+           editalData.forEach(s => s.topics.forEach(tp => mapa.set(tp.id, { ...tp, area: s.area })));
+           const vistos = new Set();
+           const itens = [];
+           (ROTEIRO_ORDEM[currentHubId] || []).forEach(entry => {
+               if (entry && entry.fase) { itens.push({ fase: entry.fase }); return; }
+               const id = Array.isArray(entry) ? entry[0] : entry;
+               const dica = Array.isArray(entry) ? (entry[1] || '') : '';
+               if (!id || vistos.has(id) || !mapa.has(id)) return;
+               vistos.add(id);
+               itens.push({ id, dica });
+           });
+           const resto = [];
+           editalData.forEach(s => s.topics.forEach(tp => { if (!vistos.has(tp.id)) resto.push({ id: tp.id, dica: '' }); }));
+           if (resto.length) {
+               itens.push({ fase: 'Depois — na ordem do edital' });
+               resto.forEach(r => itens.push(r));
+           }
+           const total = itens.filter(i => i.id).length;
+           const feitos = itens.filter(i => i.id && appState.checklist[i.id]).length;
+           const progEl = document.getElementById('comecar-progresso');
+           if (progEl) progEl.textContent = `Progresso do roteiro: ${feitos} de ${total} tópicos (${total ? Math.round(feitos / total * 100) : 0}%)`;
+           const barra = document.getElementById('comecar-barra');
+           if (barra) barra.style.width = (total ? Math.round(feitos / total * 100) : 0) + '%';
+           const notaEl = document.getElementById('comecar-nota');
+           if (notaEl) notaEl.textContent = currentHubId === 'vitoria'
+               ? 'Ordem para Vitória (Ciências EF2): BNCC e Matéria/Energia primeiro, depois Vida e Evolução, Terra e Universo e, por fim, ensino de Ciências, leis municipais e Português. Marcar feito aqui ou no checklist é o mesmo progresso.'
+               : 'Ordem para a prova do SEE/PE (Biologia EM): leitura e célula primeiro, depois o núcleo de Biologia, corpo humano e, por fim, ensino, Pedagogia e Leis — as mesclagens EF2 entram como reforço na Fase 5. Marcar feito aqui ou no checklist é o mesmo progresso.';
+           const proximo = itens.find(i => i.id && !appState.checklist[i.id]);
+           const proximoId = proximo ? proximo.id : '';
+           let num = 0;
+           let html = '';
+           itens.forEach(item => {
+               if (item.fase) { html += `<div class="roteiro-fase">${esc(item.fase)}</div>`; return; }
+               const tp = mapa.get(item.id);
+               if (!tp) return;
+               num++;
+               const feito = !!appState.checklist[item.id];
+               const tags = `${tp.n ? `<span class="tag-2022">${tp.n} em 2022</span>` : ''}${tp.inc ? `<span class="tag-inc">${esc(tp.inc)}</span>` : ''}`;
+               html += `<div class="roteiro-item ${feito ? 'feito' : ''}" data-topico="${item.id}">
+                   <div class="roteiro-num">${feito ? '✓' : num}</div>
+                   <div class="roteiro-main">
+                       <div class="roteiro-titulo">${esc(tp.t)}${item.id === proximoId ? '<span class="roteiro-agora">Comece por aqui</span>' : ''}</div>
+                       <div class="roteiro-meta">${esc(tp.area)} ${tags}</div>
+                       ${item.dica ? `<div class="roteiro-dica">${esc(item.dica)}</div>` : ''}
+                   </div>
+                   <div class="roteiro-acoes">
+                       <button class="mini-btn" onclick="toggleTopicoRoteiro('${item.id}')">${feito ? 'Desmarcar' : 'Marcar feito'}</button>
+                       <button class="mini-btn" onclick="goTab('plano')">Ver no edital</button>
+                   </div>
+               </div>`;
+           });
+           listaEl.innerHTML = html || '<p class="nota">Nenhum tópico neste roteiro ainda.</p>';
+       }
+       function toggleTopicoRoteiro(id) {
+           if (!appState.checklist || typeof appState.checklist !== 'object') appState.checklist = {};
+           appState.checklist[id] = !appState.checklist[id];
+           saveState(false, true);
+           renderChecklist();
+           renderComecar();
+           if (typeof renderRevisao === 'function') renderRevisao();
        }
        // DASHBOARD & ATUALIZAÇÃO GLOBAL
        function updateDashboard() {
@@ -3052,5 +3232,5 @@
        renderErroCausas();
    </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70208c86f77579b',t:'MTc5ODMwODU0Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70208c86f77579b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70224373d32f2e2',t:'MTc5ODMwOTY2Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70224373d32f2e2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
