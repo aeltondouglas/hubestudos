@@ -149,6 +149,14 @@
        .flashcard-front, .flashcard-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; display: flex; align-items: center; justify-content: center; padding: 20px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.1); overflow-y: auto; align-items: safe center; overflow-wrap: anywhere; white-space: pre-line; }
        .flashcard-front { background: var(--card-bg); }
        .flashcard-back { background: rgba(16, 185, 129, 0.1); border-color: var(--success); transform: rotateY(180deg); color: var(--success); font-weight: bold; font-size: 1.1rem; }
+       .fc-import-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+       @media (max-width: 720px) { .fc-import-two { grid-template-columns: 1fr; } }
+       .fc-import-hint { color: var(--text-muted); font-size: .88rem; line-height: 1.55; margin: 4px 0 0; }
+       .fc-import-hint code { background: rgba(15, 23, 42, .55); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; color: var(--text-main); }
+       .fc-import-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+       .fc-import-status { margin-top: 12px; font-size: .9rem; line-height: 1.5; color: var(--text-muted); white-space: pre-line; }
+       .fc-import-status.ok { color: var(--success); }
+       .fc-import-status.error { color: var(--danger); }
        /* Navegação de mês e etiquetas */
        .month-nav { display: flex; align-items: center; gap: 10px; }
        .month-btn { background: transparent; border: 1px solid var(--border); color: var(--accent); width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 1rem; }
@@ -574,6 +582,34 @@
                    <button class="btn btn-primary" onclick="addFlashcard()"><i class="fas fa-plus"></i> Criar Flashcard</button>
                    <button class="mini-btn" style="margin-left:10px;" onclick="goTab('revisao')"><i class="fas fa-rotate"></i> Revisar cards na Central</button>
                </div>
+               <div class="card" style="margin-bottom: 25px;">
+                   <h3><i class="fas fa-file-import"></i> Importar flashcards prontos</h3>
+                   <p class="nota">Importe um pacote pronto ou cole suas próprias perguntas. Este espaço adiciona <b>somente flashcards</b> ao edital escolhido — não apaga checklist, questões, erros, simulados nem o backup completo. Os cards importados já entram na repetição espaçada (vencem hoje) e podem vir vinculados a um tópico.</p>
+                   <div class="fc-import-two">
+                       <div class="form-group">
+                           <label for="fc-import-hub">Destino</label>
+                           <select id="fc-import-hub">
+                               <option value="seepe">Professor Biologia — SEE/PE</option>
+                               <option value="vitoria">Professor Ciências — Vitória</option>
+                           </select>
+                       </div>
+                       <div class="form-group">
+                           <label for="fc-import-file">Arquivo (JSON, CSV ou TXT)</label>
+                           <input type="file" id="fc-import-file" accept=".json,.csv,.txt,.tsv,text/plain,application/json,text/csv" onchange="handleFlashcardFile(event)">
+                       </div>
+                   </div>
+                   <div class="form-group">
+                       <label for="fc-import-text">Ou cole aqui (uma linha por card ou JSON)</label>
+                       <textarea id="fc-import-text" rows="6" placeholder="Ex.: Qual organela faz a respiração celular? => Mitocôndria."></textarea>
+                   </div>
+                   <p class="fc-import-hint">Formatos aceitos: <code>JSON</code> com <code>front/back</code> (também <code>pergunta/resposta</code>); <code>topico</code> pode ser o <b>id ou o título do tópico</b> do destino; <code>CSV</code> no formato <code>frente;verso;tema</code>; ou texto <code>frente =&gt; verso</code>. Cards duplicados são ignorados.</p>
+                   <div class="fc-import-actions">
+                       <button class="btn btn-primary" onclick="importFlashcardsFromText()"><i class="fas fa-upload"></i> Importar flashcards</button>
+                       <button class="btn" style="background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border);" onclick="downloadFlashcardTemplate()"><i class="fas fa-file-download"></i> Baixar modelo JSON</button>
+                       <button class="btn" style="background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border);" onclick="exportFlashcards()"><i class="fas fa-download"></i> Exportar flashcards atuais</button>
+                   </div>
+                   <div id="fc-import-status" class="fc-import-status" aria-live="polite"></div>
+               </div>
                <div class="flashcard-grid" id="fc-container">
                    <!-- Inserido via JS -->
                </div>
@@ -782,11 +818,18 @@
                ...base,
                checklist: (base.checklist && typeof base.checklist === 'object') ? base.checklist : {},
                questoes,
-               flashcards: lista(base.flashcards).map(f => ({
-                   ...f, id: Number(f.id) || 0,
-                   topico: typeof f.topico === 'string' ? f.topico : '',
-                   srs: (f.srs && typeof f.srs === 'object') ? { due: f.srs.due || hojeLocal(), ivl: n(f.srs.ivl), reps: n(f.srs.reps), lapses: n(f.srs.lapses), last: f.srs.last || '' } : srsNovo()
-               })),
+               flashcards: lista(base.flashcards).map(f => {
+                   const front = String((f && (f.front || f.frente || f.pergunta)) || '').trim();
+                   const back = String((f && (f.back || f.verso || f.resposta)) || '').trim();
+                   const topicoRaw = (f && (f.topico || f.topicoId || f.topicId)) || '';
+                   const temaImportado = String((f && (f.temaImportado || f.topic || f.tema || f.materia)) || '').trim();
+                   return {
+                       ...(f && typeof f === 'object' ? f : {}), id: Number(f && f.id) || 0, front, back,
+                       topico: typeof topicoRaw === 'string' ? topicoRaw : '',
+                       temaImportado,
+                       srs: (f.srs && typeof f.srs === 'object') ? { due: /^\d{4}-\d{2}-\d{2}$/.test(f.srs.due || '') ? f.srs.due : hojeLocal(), ivl: n(f.srs.ivl), reps: n(f.srs.reps), lapses: n(f.srs.lapses), last: f.srs.last || '' } : srsNovo()
+                   };
+               }).filter(f => f.front && f.back),
                topicos: (base.topicos && typeof base.topicos === 'object' && !Array.isArray(base.topicos)) ? base.topicos : {},
                erros: lista(base.erros).filter(e => /^\d{4}-\d{2}-\d{2}$/.test(e.data || '')).map(e => ({ ...e, id: Number(e.id) || 0, revisado: !!e.revisado })),
                pomodoroLog: lista(base.pomodoroLog).filter(p => /^\d{4}-\d{2}-\d{2}$/.test(p.data || '')).map(p => ({ ...p, id: Number(p.id) || 0, minutos: n(p.minutos) || 25, topico: p.topico || '' })),
@@ -1324,6 +1367,7 @@
            setHtml('freq-nota', meta.freqNota);
            setHtml('dicas-nota', meta.dicasNota);
            setText('q-nota', meta.qNota);
+           const fcHubSel = document.getElementById('fc-import-hub'); if (fcHubSel) fcHubSel.value = id;
            document.getElementById('q-materia').innerHTML = MATERIAS.map(m => `<option>${m}</option>`).join('');
            document.getElementById('freq-filter').innerHTML = [...meta.freqOpcoes, ...editalData.filter(s => s.prova).map(s => s.area)].map((o, i) => `<option value="${i}">${o}</option>`).join('');
            const erroMat = document.getElementById('erro-materia');
@@ -1500,6 +1544,7 @@
                const s = srsDe(fc);
                const vencido = s.due <= hoje;
                const tp = fc.topico ? topicoPorId(fc.topico) : null;
+               const tpLabel = tp ? tp.t : String(fc.temaImportado || '');
                const div = document.createElement('div');
                div.className = 'flashcard';
                div.onclick = function() { this.classList.toggle('flipped'); };
@@ -1509,7 +1554,7 @@
                            <span class="srs-badge ${vencido ? '' : 'ok'}" title="Agenda de revisão espaçada">${vencido ? 'revisar hoje' : 'em dia até ' + dataBR(s.due).slice(0, 5)}</span>
                            <div>${esc(fc.front)}</div>
                            <button onclick="deleteFlashcard(${fc.id}, event)" style="position:absolute; top:15px; right:15px; background:var(--bg-base); border:1px solid var(--border); border-radius:50%; width:30px; height:30px; color:var(--danger); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:0.2s;"><i class="fas fa-trash"></i></button>
-                           ${tp ? `<span class="fc-top" title="${esc(tp.t)}">${esc(tp.t.length > 46 ? tp.t.slice(0, 43) + '…' : tp.t)}</span>` : ''}
+                           ${tpLabel ? `<span class="fc-top" title="${esc(tpLabel)}">${esc(tpLabel.length > 46 ? tpLabel.slice(0, 43) + '…' : tpLabel)}</span>` : ''}
                        </div>
                        <div class="flashcard-back">
                            <div>${esc(fc.back)}</div>
@@ -1518,6 +1563,192 @@
                `;
                container.appendChild(div);
            });
+       }
+       // IMPORTAÇÃO SOMENTE DE FLASHCARDS (JSON, CSV/TSV ou texto uma linha por card) — modelo v2: topico + SRS
+       function setFlashcardImportStatus(msg, tipo) {
+           const el = document.getElementById('fc-import-status');
+           if (!el) return;
+           el.textContent = msg || '';
+           el.className = 'fc-import-status' + (tipo ? ' ' + tipo : '');
+       }
+       function fcField(obj, keys) {
+           if (!obj || typeof obj !== 'object') return '';
+           for (const k of keys) {
+               const v = obj[k];
+               if (v !== undefined && v !== null && String(v).trim() !== '') return Array.isArray(v) ? v.join(', ') : String(v).trim();
+           }
+           return '';
+       }
+       function sanitizeImportedSrs(s) {
+           if (!s || typeof s !== 'object') return null;
+           return {
+               due: /^\d{4}-\d{2}-\d{2}$/.test(s.due || '') ? s.due : hojeLocal(),
+               ivl: Math.max(0, parseInt(s.ivl) || 0),
+               reps: Math.max(0, parseInt(s.reps) || 0),
+               lapses: Math.max(0, parseInt(s.lapses) || 0),
+               last: s.last || ''
+           };
+       }
+       function normalizeImportedFlashcard(raw) {
+           if (!raw || typeof raw !== 'object') return null;
+           const front = fcField(raw, ['front', 'frente', 'pergunta', 'question', 'q', 'titulo', 'título']);
+           const back = fcField(raw, ['back', 'verso', 'resposta', 'answer', 'a', 'conteudo', 'conteúdo']);
+           const topicoRaw = fcField(raw, ['topico', 'topicoId', 'topicId', 'topic', 'tema', 'materia', 'matéria', 'tag', 'tags', 'categoria']);
+           return (front && back) ? { front, back, topicoRaw, temaImportado: topicoRaw, srs: sanitizeImportedSrs(raw.srs) } : null;
+       }
+       function resolveFlashcardTopico(destHub, rawTopic) {
+           const raw = String(rawTopic || '').trim();
+           if (!raw) return '';
+           const meta = HUB_META[destHub];
+           if (!meta || !Array.isArray(meta.edital)) return '';
+           const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-zA-Z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+           const target = norm(raw);
+           const hits = [];
+           for (const sec of meta.edital) {
+               for (const tp of (sec.topics || [])) {
+                   if (tp.id === raw) return tp.id;
+                   const tt = norm(tp.t);
+                   if (tt === target) return tp.id;
+                   if (target.length >= 8 && tt.includes(target)) hits.push(tp.id);
+               }
+           }
+           return hits.length === 1 ? hits[0] : '';
+       }
+       function splitCsvLine(line, delim) {
+           const out = []; let cur = '', inQuotes = false;
+           for (let i = 0; i < line.length; i++) {
+               const ch = line[i];
+               if (ch === '"') {
+                   if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+                   else inQuotes = !inQuotes;
+               } else if (ch === delim && !inQuotes) { out.push(cur.trim()); cur = ''; }
+               else cur += ch;
+           }
+           out.push(cur.trim());
+           return out;
+       }
+       function parseFlashcardLine(line) {
+           const s = String(line || '').trim();
+           if (!s) return null;
+           if (s.startsWith('{')) {
+               try { return normalizeImportedFlashcard(JSON.parse(s)); } catch (e) { return null; }
+           }
+           for (const sep of ['=>', '::', '|']) {
+               const idx = s.indexOf(sep);
+               if (idx >= 0) return normalizeImportedFlashcard({ front: s.slice(0, idx), back: s.slice(idx + sep.length) });
+           }
+           const delim = s.includes('\t') ? '\t' : (s.includes(';') ? ';' : (s.includes(',') ? ',' : ''));
+           if (!delim) return null;
+           const parts = splitCsvLine(s, delim);
+           if (parts.length < 2) return null;
+           return normalizeImportedFlashcard({ front: parts[0], back: parts[1], topic: parts[2] || '' });
+       }
+       function parseFlashcardsText(text) {
+           const t = String(text || '').trim();
+           const out = { items: [], invalid: 0 };
+           if (!t) return out;
+           if (t.startsWith('[') || t.startsWith('{')) {
+               try {
+                   const data = JSON.parse(t);
+                   const arr = Array.isArray(data) ? data : (Array.isArray(data.flashcards) ? data.flashcards : (Array.isArray(data.cards) ? data.cards : (Array.isArray(data.items) ? data.items : [data])));
+                   arr.forEach(raw => { const item = normalizeImportedFlashcard(raw); if (item) out.items.push(item); else out.invalid++; });
+                   return out;
+               } catch (e) { out.invalid++; return out; }
+           }
+           let firstContent = true;
+           t.split(/\r?\n/).forEach(line => {
+               const s = line.trim();
+               if (!s) return;
+               const isFirst = firstContent; firstContent = false;
+               const low0 = s.toLowerCase();
+               const cabecalho = isFirst && (low0.startsWith('frente') || low0.startsWith('pergunta') || low0.startsWith('front') || low0.startsWith('question')) && (low0.includes('verso') || low0.includes('resposta') || low0.includes('back') || low0.includes('answer'));
+               if (cabecalho) return;
+               const item = parseFlashcardLine(s);
+               if (item) out.items.push(item);
+               else out.invalid++;
+           });
+           return out;
+       }
+       function flashcardKey(f) {
+           return (String(f.front || '').trim().toLowerCase().replace(/\s+/g, ' ') + '||' + String(f.back || '').trim().toLowerCase().replace(/\s+/g, ' '));
+       }
+       function importFlashcardsFromText() {
+           const ta = document.getElementById('fc-import-text');
+           const sel = document.getElementById('fc-import-hub');
+           const text = ta ? ta.value : '';
+           if (!String(text).trim()) { setFlashcardImportStatus('Cole o conteúdo ou escolha um arquivo primeiro.', 'error'); return; }
+           const parsed = parseFlashcardsText(text);
+           if (!parsed.items.length) { setFlashcardImportStatus('Nenhum flashcard válido encontrado. Confira o formato (front/back, frente;verso ou frente => verso). Linhas inválidas: ' + parsed.invalid + '.', 'error'); return; }
+           const destHub = (sel && HUB_META[sel.value]) ? sel.value : currentHubId;
+           rootState.hubs[currentHubId] = appState;
+           const destState = rootState.hubs[destHub] = normalizeHubState(rootState.hubs[destHub]);
+           const seen = new Set(destState.flashcards.map(flashcardKey));
+           const usedIds = new Set(destState.flashcards.map(f => Number(f.id) || 0));
+           let nextId = Date.now();
+           const accepted = [];
+           let duplicates = 0;
+           parsed.items.forEach(item => {
+               const key = flashcardKey(item);
+               if (seen.has(key)) { duplicates++; return; }
+               seen.add(key);
+               while (usedIds.has(nextId)) nextId++;
+               const topico = resolveFlashcardTopico(destHub, item.topicoRaw);
+               accepted.push({
+                   id: nextId, front: item.front, back: item.back,
+                   topico, temaImportado: item.temaImportado || '',
+                   srs: item.srs || { due: hojeLocal(), ivl: 0, reps: 0, lapses: 0, last: '' },
+                   importedAt: hojeLocal()
+               });
+               usedIds.add(nextId); nextId++;
+           });
+           if (!accepted.length) { setFlashcardImportStatus('Nada novo importado: todos os cards já existiam neste edital.', 'error'); return; }
+           destState.flashcards.push(...accepted);
+           const destLabel = destHub === 'vitoria' ? 'Professor Ciências — Vitória' : 'Professor Biologia — SEE/PE';
+           const msg = `Importados ${accepted.length} flashcards para ${destLabel}. Ignorados: ${duplicates} duplicado(s), ${parsed.invalid} inválido(s). Total neste edital: ${destState.flashcards.length}.`;
+           if (ta) ta.value = '';
+           if (destHub === currentHubId) {
+               appState = destState;
+               saveState(false, true);
+               renderFlashcards();
+               if (typeof renderRevisao === 'function') renderRevisao();
+           } else {
+               switchHub(destHub);
+           }
+           setFlashcardImportStatus(msg, 'ok');
+       }
+       function handleFlashcardFile(event) {
+           const file = event.target.files && event.target.files[0];
+           if (!file) return;
+           const reader = new FileReader();
+           reader.onload = function (e) {
+               const ta = document.getElementById('fc-import-text');
+               if (ta) ta.value = String(e.target.result || '');
+               setFlashcardImportStatus('Arquivo "' + file.name + '" carregado. Importando somente os flashcards…');
+               importFlashcardsFromText();
+           };
+           reader.onerror = function () { setFlashcardImportStatus('Não consegui ler o arquivo. Tente um .json, .csv ou .txt.', 'error'); };
+           reader.readAsText(file);
+           event.target.value = '';
+       }
+       function downloadFlashcardTemplate() {
+           const modelo = [
+               { front: 'Qual organela é responsável pela respiração celular?', back: 'Mitocôndria.', tema: 'Citologia' },
+               { front: 'O que é uma mistura homogênea?', back: 'Mistura em que não se distinguem as fases (ex.: água com sal dissolvido).', tema: 'Matéria e misturas' }
+           ];
+           const url = URL.createObjectURL(new Blob([JSON.stringify(modelo, null, 2)], { type: 'application/json' }));
+           const a = document.createElement('a'); a.href = url; a.download = 'flashcards_modelo.json'; document.body.appendChild(a); a.click(); a.remove();
+           setTimeout(() => URL.revokeObjectURL(url), 1000);
+       }
+       function exportFlashcards() {
+           if (!appState.flashcards.length) { setFlashcardImportStatus('Ainda não há flashcards neste edital para exportar.', 'error'); return; }
+           const data = {
+               hub: currentHubId, exportedAt: hojeLocal(),
+               flashcards: appState.flashcards.map(f => ({ front: f.front, back: f.back, topico: f.topico || '', temaImportado: f.temaImportado || '', srs: f.srs || null }))
+           };
+           const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+           const a = document.createElement('a'); a.href = url; a.download = `flashcards_${currentHubId}_${hojeLocal()}.json`; document.body.appendChild(a); a.click(); a.remove();
+           setTimeout(() => URL.revokeObjectURL(url), 1000);
+           setFlashcardImportStatus(`Exportados ${appState.flashcards.length} flashcards deste edital.`, 'ok');
        }
        // DASHBOARD & ATUALIZAÇÃO GLOBAL
        function updateDashboard() {
@@ -2345,5 +2576,5 @@
        renderErroCausas();
    </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a701fd14fc02f4be',t:'MTc5ODMwODA2Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a701fd14fc02f4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
