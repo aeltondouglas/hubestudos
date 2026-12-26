@@ -157,6 +157,26 @@
        .fc-import-status { margin-top: 12px; font-size: .9rem; line-height: 1.5; color: var(--text-muted); white-space: pre-line; }
        .fc-import-status.ok { color: var(--success); }
        .fc-import-status.error { color: var(--danger); }
+       .pr-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+       @media (max-width: 720px) { .pr-controls { grid-template-columns: 1fr; } }
+       .pr-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+       .pr-session-head { display: flex; justify-content: space-between; gap: 12px; color: var(--text-muted); font-size: .9rem; font-weight: 700; margin: 16px 0 8px; }
+       .pr-bar { height: 8px; background: rgba(15, 23, 42, .6); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
+       .pr-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--success)); transition: width .3s; }
+       .pr-question { font-size: 1.08rem; line-height: 1.5; color: var(--text-main); margin: 0 0 14px; white-space: pre-line; }
+       .pr-options { display: flex; flex-direction: column; gap: 10px; }
+       .pr-option { text-align: left; width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: rgba(15, 23, 42, .45); color: var(--text-main); cursor: pointer; font-size: .98rem; line-height: 1.45; transition: border-color .2s; }
+       .pr-option:hover:not(:disabled) { border-color: var(--accent); }
+       .pr-option.correct { border-color: var(--success); background: rgba(16, 185, 129, .18); }
+       .pr-option.wrong { border-color: var(--danger); background: rgba(239, 68, 68, .16); }
+       .pr-option:disabled { cursor: default; opacity: .97; }
+       .pr-feedback { margin: 14px 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); line-height: 1.55; white-space: pre-line; }
+       .pr-feedback.ok { border-color: var(--success); color: var(--success); }
+       .pr-feedback.error { border-color: var(--danger); color: #FCA5A5; }
+       .pr-alt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+       @media (max-width: 720px) { .pr-alt-grid { grid-template-columns: 1fr; } }
+       .pr-meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+       @media (max-width: 720px) { .pr-meta-grid { grid-template-columns: 1fr; } }
        /* Navegação de mês e etiquetas */
        .month-nav { display: flex; align-items: center; gap: 10px; }
        .month-btn { background: transparent; border: 1px solid var(--border); color: var(--accent); width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 1rem; }
@@ -306,6 +326,7 @@
            <div class="nav-item" onclick="changeTab('plano', this)"><i class="fas fa-list-check"></i> Acompanhar Edital</div>
            <div class="nav-item" onclick="changeTab('questoes', this)"><i class="fas fa-bullseye"></i> QConcursos</div>
            <div class="nav-item" onclick="changeTab('erros', this)"><i class="fas fa-triangle-exclamation"></i> Caderno de Erros</div>
+           <div class="nav-item" onclick="changeTab('perguntas-rapidas', this)"><i class="fas fa-bolt"></i> Perguntas Rápidas</div>
            <div class="nav-item" onclick="changeTab('flashcards', this)"><i class="fas fa-layer-group"></i> Flashcards</div>
            <div class="nav-item" onclick="changeTab('simulado', this)"><i class="fas fa-flag-checkered"></i> Simulado</div>
            <div class="nav-item" onclick="changeTab('redacao', this)"><i class="fas fa-pen-nib"></i> Redação</div>
@@ -614,6 +635,105 @@
                    <!-- Inserido via JS -->
                </div>
            </section>
+           <!-- PERGUNTAS RÁPIDAS A-E -->
+           <section id="perguntas-rapidas" class="section">
+               <h2 class="title">Perguntas Rápidas A–E</h2>
+               <p class="nota" style="margin-bottom:15px;">Treino diário relâmpago: escolha a dificuldade e o tópico, responda sem consultar e veja a explicação na hora. Você pode importar pacotes de perguntas gerados a partir do edital/assunto — mesmo padrão dos flashcards, com dificuldade declarada.</p>
+               <div class="card" style="margin-bottom: 25px;">
+                   <h3><i class="fas fa-bolt"></i> Treino rápido do dia</h3>
+                   <div id="pr-stats" class="nota" style="margin-bottom:12px;">Banco vazio por enquanto.</div>
+                   <div class="pr-controls">
+                       <div class="form-group">
+                           <label for="pr-filtro-dificuldade">Dificuldade</label>
+                           <select id="pr-filtro-dificuldade">
+                               <option value="todas">Todas</option>
+                               <option value="facil">Fácil</option>
+                               <option value="medio">Médio</option>
+                               <option value="dificil">Difícil</option>
+                           </select>
+                       </div>
+                       <div class="form-group">
+                           <label for="pr-filtro-topico">Tópico</label>
+                           <select id="pr-filtro-topico"></select>
+                       </div>
+                       <div class="form-group">
+                           <label for="pr-qtd">Quantidade</label>
+                           <select id="pr-qtd">
+                               <option value="5" selected>5</option>
+                               <option value="10">10</option>
+                               <option value="15">15</option>
+                               <option value="20">20</option>
+                           </select>
+                       </div>
+                   </div>
+                   <div class="pr-actions">
+                       <button class="btn btn-primary" onclick="startTreinoRapido()"><i class="fas fa-play"></i> Iniciar treino</button>
+                       <button class="btn" style="background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border);" onclick="encerrarTreinoRapido()"><i class="fas fa-stop"></i> Encerrar sessão</button>
+                   </div>
+                   <div id="pr-session"></div>
+               </div>
+               <div class="card" style="margin-bottom: 25px;">
+                   <h3><i class="fas fa-file-import"></i> Importar perguntas rápidas</h3>
+                   <p class="nota">Importe pacotes prontos (por exemplo, perguntas que você pedir para gerar por assunto e dificuldade). Isso adiciona <b>somente ao banco de perguntas rápidas</b> do edital escolhido — não altera flashcards, checklist, questões, erros ou simulados.</p>
+                   <div class="fc-import-two">
+                       <div class="form-group">
+                           <label for="pr-import-hub">Destino</label>
+                           <select id="pr-import-hub">
+                               <option value="seepe">Professor Biologia — SEE/PE</option>
+                               <option value="vitoria">Professor Ciências — Vitória</option>
+                           </select>
+                       </div>
+                       <div class="form-group">
+                           <label for="pr-import-file">Arquivo (JSON, CSV ou TXT)</label>
+                           <input type="file" id="pr-import-file" accept=".json,.csv,.txt,.tsv,text/plain,application/json,text/csv" onchange="handlePerguntaFile(event)">
+                       </div>
+                   </div>
+                   <div class="form-group">
+                       <label for="pr-import-text">Ou cole aqui (JSON, uma linha por pergunta ou bloco A–E)</label>
+                       <textarea id="pr-import-text" rows="7" placeholder="Ex.: Qual é a fórmula química da água? | CO2 | H2O | O2 | NaCl | CH4 | B | facil | Matéria e misturas"></textarea>
+                   </div>
+                   <p class="fc-import-hint">Formatos aceitos: <code>JSON</code> com <code>pergunta</code>, <code>alternativas</code> (array A–E), <code>correta</code> (letra), <code>dificuldade</code>, <code>topico/tema</code> e <code>explicacao</code>; <code>CSV</code> <code>pergunta;A;B;C;D;E;correta;dificuldade;tema;explicacao</code>; texto por linhas com <code>|</code>; ou bloco com <code>A)</code>…<code>E)</code>, <code>Correta: B</code> e separador <code>---</code> entre perguntas.</p>
+                   <div class="pr-actions">
+                       <button class="btn btn-primary" onclick="importPerguntasFromText()"><i class="fas fa-upload"></i> Importar perguntas</button>
+                       <button class="btn" style="background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border);" onclick="downloadPerguntaTemplate()"><i class="fas fa-file-download"></i> Baixar modelo JSON</button>
+                       <button class="btn" style="background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border);" onclick="exportPerguntasRapidas()"><i class="fas fa-download"></i> Exportar banco atual</button>
+                   </div>
+                   <div id="pr-import-status" class="fc-import-status" aria-live="polite"></div>
+               </div>
+               <div class="card" style="margin-bottom: 25px;">
+                   <h3><i class="fas fa-plus-circle"></i> Criar pergunta manualmente</h3>
+                   <div class="form-group">
+                       <label for="pr-pergunta">Pergunta</label>
+                       <textarea id="pr-pergunta" rows="2" placeholder="Ex: Qual organela é responsável pela respiração celular?"></textarea>
+                   </div>
+                   <div class="pr-alt-grid">
+                       <div class="form-group"><label for="pr-alt-a">A)</label><input type="text" id="pr-alt-a"></div>
+                       <div class="form-group"><label for="pr-alt-b">B)</label><input type="text" id="pr-alt-b"></div>
+                       <div class="form-group"><label for="pr-alt-c">C)</label><input type="text" id="pr-alt-c"></div>
+                       <div class="form-group"><label for="pr-alt-d">D)</label><input type="text" id="pr-alt-d"></div>
+                       <div class="form-group"><label for="pr-alt-e">E)</label><input type="text" id="pr-alt-e"></div>
+                   </div>
+                   <div class="pr-meta-grid">
+                       <div class="form-group">
+                           <label for="pr-correta">Alternativa correta</label>
+                           <select id="pr-correta"><option>A</option><option selected>B</option><option>C</option><option>D</option><option>E</option></select>
+                       </div>
+                       <div class="form-group">
+                           <label for="pr-dificuldade">Dificuldade</label>
+                           <select id="pr-dificuldade"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option></select>
+                       </div>
+                       <div class="form-group">
+                           <label for="pr-topico">Tópico (opcional)</label>
+                           <select id="pr-topico"></select>
+                       </div>
+                   </div>
+                   <div class="form-group">
+                       <label for="pr-explicacao">Explicação (opcional)</label>
+                       <textarea id="pr-explicacao" rows="2" placeholder="Ex: A respiração celular ocorre na mitocôndria..."></textarea>
+                   </div>
+                   <button class="btn btn-primary" onclick="addPerguntaRapida()"><i class="fas fa-plus"></i> Salvar pergunta</button>
+               </div>
+           </section>
            <!-- SIMULADO CRONOMETRADO -->
            <section id="simulado" class="section">
                <h2 class="title">Simulado Cronometrado</h2>
@@ -835,6 +955,23 @@
                pomodoroLog: lista(base.pomodoroLog).filter(p => /^\d{4}-\d{2}-\d{2}$/.test(p.data || '')).map(p => ({ ...p, id: Number(p.id) || 0, minutos: n(p.minutos) || 25, topico: p.topico || '' })),
                redacoes: lista(base.redacoes).map(r => ({ ...r, id: Number(r.id) || 0 })),
                simulados: lista(base.simulados).map(sm => ({ ...sm, id: Number(sm.id) || 0 })),
+               perguntasRapidas: lista(base.perguntasRapidas).map(q => {
+                   const alts = Array.isArray(q.alternativas) ? q.alternativas.map(a => String(a || '').trim()) : [];
+                   const letra = String(q.correta || q.respostaCorreta || '').trim().toUpperCase();
+                   const difRaw = String(q.dificuldade || q.level || '').toLowerCase();
+                   const dif = difRaw.includes('facil') || difRaw.includes('fácil') ? 'facil' : (difRaw.includes('dif') ? 'dificil' : 'medio');
+                   return {
+                       ...(q && typeof q === 'object' ? q : {}), id: Number(q && q.id) || 0,
+                       pergunta: String((q && (q.pergunta || q.question)) || '').trim(),
+                       alternativas: alts,
+                       correta: ['A', 'B', 'C', 'D', 'E'].includes(letra) ? letra : 'A',
+                       dificuldade: dif,
+                       topico: typeof (q && q.topico) === 'string' ? q.topico : '',
+                       temaImportado: String((q && (q.temaImportado || q.tema || q.topic)) || '').trim(),
+                       explicacao: String((q && (q.explicacao || q.explanation)) || '').trim()
+                   };
+               }).filter(q => q.pergunta && q.alternativas.length === 5 && q.alternativas.every(Boolean)),
+               treinoRapidoLog: lista(base.treinoRapidoLog).filter(pg => /^\d{4}-\d{2}-\d{2}$/.test(pg.data || '')).map(pg => ({ ...pg, id: Number(pg.id) || 0, total: n(pg.total), acertos: n(pg.acertos), segundos: n(pg.segundos) })),
                pomodoroCount: n(base.pomodoroCount),
                studyDays: [...new Set(lista(base.studyDays))].filter(d => typeof d === 'string' && d <= hojeLocal() && !comQuestoes.has(d))
            };
@@ -1368,18 +1505,20 @@
            setHtml('dicas-nota', meta.dicasNota);
            setText('q-nota', meta.qNota);
            const fcHubSel = document.getElementById('fc-import-hub'); if (fcHubSel) fcHubSel.value = id;
+           const prHubSel = document.getElementById('pr-import-hub'); if (prHubSel) prHubSel.value = id;
            document.getElementById('q-materia').innerHTML = MATERIAS.map(m => `<option>${m}</option>`).join('');
            document.getElementById('freq-filter').innerHTML = [...meta.freqOpcoes, ...editalData.filter(s => s.prova).map(s => s.area)].map((o, i) => `<option value="${i}">${o}</option>`).join('');
            const erroMat = document.getElementById('erro-materia');
            if (erroMat) erroMat.innerHTML = MATERIAS.map(m => `<option>${m}</option>`).join('');
            const optsTopicos = editalData.map(s => `<optgroup label="${esc(s.area)}">${s.topics.map(t => `<option value="${t.id}">${esc(t.t.length > 62 ? t.t.slice(0, 59) + '…' : t.t)}</option>`).join('')}</optgroup>`).join('');
-           ['fc-topico', 'pomodoro-topico', 'erro-topico'].forEach(eid => {
+           ['fc-topico', 'pomodoro-topico', 'erro-topico', 'pr-topico', 'pr-filtro-topico'].forEach(eid => {
                const el = document.getElementById(eid);
-               if (el) { const v = el.value; el.innerHTML = '<option value="">— sem tópico —</option>' + optsTopicos; el.value = v; }
+               if (el) { const v = el.value; const rotuloVazio = eid === 'pr-filtro-topico' ? '— todos os tópicos —' : '— sem tópico —'; el.innerHTML = '<option value="">' + rotuloVazio + '</option>' + optsTopicos; el.value = v; }
            });
            renderChecklist();
            renderQuestions();
            renderFlashcards();
+           renderPerguntasRapidas();
            renderDicas();
            renderRevisao();
            renderErros();
@@ -1394,6 +1533,7 @@
            currentHubId = id;
            rootState.activeHub = id;
            appState = rootState.hubs[id];
+           treinoRapido = null;
            persistRoot();
            applyHubUI(id);
            showToast();
@@ -1749,6 +1889,342 @@
            const a = document.createElement('a'); a.href = url; a.download = `flashcards_${currentHubId}_${hojeLocal()}.json`; document.body.appendChild(a); a.click(); a.remove();
            setTimeout(() => URL.revokeObjectURL(url), 1000);
            setFlashcardImportStatus(`Exportados ${appState.flashcards.length} flashcards deste edital.`, 'ok');
+       }
+       // PERGUNTAS RÁPIDAS A-E: banco por edital + treino diário (importação no mesmo padrão dos flashcards)
+       let treinoRapido = null;
+       function setPerguntaImportStatus(msg, tipo) {
+           const el = document.getElementById('pr-import-status');
+           if (!el) return;
+           el.textContent = msg || '';
+           el.className = 'fc-import-status' + (tipo ? ' ' + tipo : '');
+       }
+       function normalizeDificuldadePR(s) {
+           const d = String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '');
+           if (d.includes('facil')) return 'facil';
+           if (d.includes('dificil')) return 'dificil';
+           return 'medio';
+       }
+       function sanitizePerguntaRapida(raw) {
+           if (!raw || typeof raw !== 'object') return null;
+           const pergunta = fcField(raw, ['pergunta', 'enunciado', 'question', 'q', 'texto']);
+           let alternativas = [];
+           if (Array.isArray(raw.alternativas)) alternativas = raw.alternativas.map(a => String(a == null ? '' : a).trim());
+           else if (raw.alternativas && typeof raw.alternativas === 'object') alternativas = ['A', 'B', 'C', 'D', 'E'].map(L => String(raw.alternativas[L] || raw.alternativas[L.toLowerCase()] || '').trim());
+           else if (typeof raw.alternativas === 'string') alternativas = raw.alternativas.split('|').map(a => a.trim());
+           alternativas = alternativas.slice(0, 5);
+           let corretaRaw = raw.correta;
+           if (corretaRaw === undefined || corretaRaw === null || String(corretaRaw).trim() === '') corretaRaw = (raw.respostaCorreta !== undefined ? raw.respostaCorreta : (raw.gabarito !== undefined ? raw.gabarito : raw.answer));
+           let correta = '';
+           if (typeof corretaRaw === 'number' && Number.isInteger(corretaRaw) && corretaRaw >= 0 && corretaRaw <= 4) correta = 'ABCDE'[corretaRaw];
+           else {
+               const s = String(corretaRaw == null ? '' : corretaRaw).trim();
+               const exactIdx = alternativas.findIndex(a => a.toLowerCase() === s.toLowerCase());
+               if (exactIdx >= 0) correta = 'ABCDE'[exactIdx];
+               else if (/^[A-Ea-e]$/.test(s)) correta = s.toUpperCase();
+               else if (/^[A-Ea-e]\s*(?:\)|\.|:|-)/.test(s)) correta = s.charAt(0).toUpperCase();
+               else if (/^[1-5]$/.test(s)) correta = 'ABCDE'[parseInt(s, 10) - 1];
+           }
+           if (!pergunta || alternativas.length !== 5 || alternativas.some(a => !a) || !correta) return null;
+           return {
+               pergunta, alternativas, correta,
+               dificuldade: normalizeDificuldadePR(fcField(raw, ['dificuldade', 'level', 'nivel', 'nível', 'difficulty'])),
+               topicoRaw: fcField(raw, ['topico', 'topicoId', 'topicId', 'topic', 'tema', 'materia', 'matéria']),
+               explicacao: fcField(raw, ['explicacao', 'explicação', 'explanation', 'comentario', 'comentário'])
+           };
+       }
+       function parsePerguntaLine(line) {
+           const s = String(line || '').trim();
+           if (!s) return null;
+           const delim = s.includes('\t') ? '\t' : (s.includes(';') ? ';' : (s.includes('|') ? '|' : (s.includes(',') ? ',' : '')));
+           if (!delim) return null;
+           const parts = splitCsvLine(s, delim);
+           if (parts.length < 7) return null;
+           return sanitizePerguntaRapida({
+               pergunta: parts[0], alternativas: parts.slice(1, 6), correta: parts[6],
+               dificuldade: parts[7] || '', tema: parts[8] || '',
+               explicacao: parts.length > 9 ? parts.slice(9).join(delim) : ''
+           });
+       }
+       function parseBlocoPerguntaRapida(block) {
+           const lines = String(block || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+           const perguntaParts = [];
+           const alts = {};
+           let correta = '', explicacao = '', dificuldade = '', tema = '', lastAlt = null;
+           for (const line of lines) {
+               let m;
+               if ((m = line.match(/^(correta|resposta\s*correta|gabarito|resposta)\s*[:=]\s*(.+)$/i))) { correta = m[2].trim(); lastAlt = null; continue; }
+               if ((m = line.match(/^(dificuldade|nível|nivel)\s*[:=]\s*(.+)$/i))) { dificuldade = m[2].trim(); lastAlt = null; continue; }
+               if ((m = line.match(/^(tema|tópico|topico|matéria|materia)\s*[:=]\s*(.+)$/i))) { tema = m[2].trim(); lastAlt = null; continue; }
+               if ((m = line.match(/^(explicação|explicacao|comentário|comentario)\s*[:=]\s*(.+)$/i))) { explicacao = m[2].trim(); lastAlt = null; continue; }
+               if ((m = line.match(/^([A-Ea-e])\s*(?:\)|\.|-|:)\s+(.+)$/)) && !alts[m[1].toUpperCase()]) { lastAlt = m[1].toUpperCase(); alts[lastAlt] = m[2].trim(); continue; }
+               if (lastAlt) alts[lastAlt] += ' ' + line;
+               else perguntaParts.push(line);
+           }
+           return sanitizePerguntaRapida({
+               pergunta: perguntaParts.join(' '),
+               alternativas: ['A', 'B', 'C', 'D', 'E'].map(L => alts[L] || ''),
+               correta, dificuldade, tema, explicacao
+           });
+       }
+       function perguntaRapidaCabecalho(line) {
+           const low = String(line || '').trim().toLowerCase();
+           return (low.startsWith('pergunta') || low.startsWith('enunciado') || low.startsWith('question')) && (low.includes('alternativa') || low.includes('correta') || low.includes('gabarito'));
+       }
+       function parsePerguntasText(text) {
+           const t = String(text || '').trim();
+           const out = { items: [], invalid: 0 };
+           if (!t) return out;
+           if (t.startsWith('[') || t.startsWith('{')) {
+               try {
+                   const data = JSON.parse(t);
+                   const arr = Array.isArray(data) ? data : (Array.isArray(data.perguntasRapidas) ? data.perguntasRapidas : (Array.isArray(data.perguntas) ? data.perguntas : (Array.isArray(data.questions) ? data.questions : (Array.isArray(data.items) ? data.items : [data]))));
+                   arr.forEach(raw => { const item = sanitizePerguntaRapida(raw); if (item) out.items.push(item); else out.invalid++; });
+                   return out;
+               } catch (e) { out.invalid++; return out; }
+           }
+           const linhas = t.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+           const temBlocoAE = linhas.some(l => /^[A-Ea-e]\s*(?:\)|\.)\s+/.test(l));
+           if (temBlocoAE) {
+               t.split(/\n\s*---\s*\n|\n\s*\n/).map(b => b.trim()).filter(Boolean).forEach(block => {
+                   const firstLine = block.split(/\r?\n/).map(x => x.trim()).filter(Boolean)[0] || '';
+                   if (perguntaRapidaCabecalho(firstLine)) return;
+                   const item = parseBlocoPerguntaRapida(block);
+                   if (item) out.items.push(item); else out.invalid++;
+               });
+               return out;
+           }
+           let firstContent = true;
+           linhas.forEach(line => {
+               const isFirst = firstContent; firstContent = false;
+               if (isFirst && perguntaRapidaCabecalho(line)) return;
+               const item = parsePerguntaLine(line);
+               if (item) out.items.push(item); else out.invalid++;
+           });
+           return out;
+       }
+       function perguntaRapidaKey(q) {
+           return String(q.pergunta || '').trim().toLowerCase().replace(/\s+/g, ' ');
+       }
+       function importPerguntasFromText() {
+           const ta = document.getElementById('pr-import-text');
+           const sel = document.getElementById('pr-import-hub');
+           const text = ta ? ta.value : '';
+           if (!String(text).trim()) { setPerguntaImportStatus('Cole o conteúdo ou escolha um arquivo primeiro.', 'error'); return; }
+           const parsed = parsePerguntasText(text);
+           if (!parsed.items.length) { setPerguntaImportStatus('Nenhuma pergunta válida encontrada (precisa de pergunta, 5 alternativas e alternativa correta A–E). Inválidas: ' + parsed.invalid + '.', 'error'); return; }
+           const destHub = (sel && HUB_META[sel.value]) ? sel.value : currentHubId;
+           rootState.hubs[currentHubId] = appState;
+           const destState = rootState.hubs[destHub] = normalizeHubState(rootState.hubs[destHub]);
+           if (!Array.isArray(destState.perguntasRapidas)) destState.perguntasRapidas = [];
+           const seen = new Set(destState.perguntasRapidas.map(perguntaRapidaKey));
+           const usedIds = new Set(destState.perguntasRapidas.map(q => Number(q.id) || 0));
+           let nextId = Date.now();
+           const accepted = [];
+           let duplicates = 0;
+           parsed.items.forEach(item => {
+               const key = perguntaRapidaKey(item);
+               if (seen.has(key)) { duplicates++; return; }
+               seen.add(key);
+               while (usedIds.has(nextId)) nextId++;
+               accepted.push({
+                   id: nextId, pergunta: item.pergunta, alternativas: item.alternativas, correta: item.correta,
+                   dificuldade: item.dificuldade, topico: resolveFlashcardTopico(destHub, item.topicoRaw),
+                   temaImportado: item.topicoRaw || '', explicacao: item.explicacao || '', criadaEm: hojeLocal()
+               });
+               usedIds.add(nextId); nextId++;
+           });
+           if (!accepted.length) { setPerguntaImportStatus('Nada novo importado: essas perguntas já estão no banco deste edital.', 'error'); return; }
+           destState.perguntasRapidas.push(...accepted);
+           const destLabel = destHub === 'vitoria' ? 'Professor Ciências — Vitória' : 'Professor Biologia — SEE/PE';
+           const msg = `Importadas ${accepted.length} perguntas para ${destLabel}. Ignoradas: ${duplicates} duplicada(s), ${parsed.invalid} inválida(s). Banco deste edital: ${destState.perguntasRapidas.length} perguntas.`;
+           if (ta) ta.value = '';
+           treinoRapido = null;
+           if (destHub === currentHubId) {
+               appState = destState;
+               saveState(false, true);
+               renderPerguntasRapidas();
+           } else {
+               switchHub(destHub);
+           }
+           setPerguntaImportStatus(msg, 'ok');
+       }
+       function handlePerguntaFile(event) {
+           const file = event.target.files && event.target.files[0];
+           if (!file) return;
+           const reader = new FileReader();
+           reader.onload = function (e) {
+               const ta = document.getElementById('pr-import-text');
+               if (ta) ta.value = String(e.target.result || '');
+               setPerguntaImportStatus('Arquivo "' + file.name + '" carregado. Importando somente as perguntas rápidas…');
+               importPerguntasFromText();
+           };
+           reader.onerror = function () { setPerguntaImportStatus('Não consegui ler o arquivo. Tente um .json, .csv ou .txt.', 'error'); };
+           reader.readAsText(file);
+           event.target.value = '';
+       }
+       function downloadPerguntaTemplate() {
+           const modelo = [
+               {
+                   pergunta: 'Qual é a fórmula química da água?',
+                   alternativas: ['CO2', 'H2O', 'O2', 'NaCl', 'CH4'],
+                   correta: 'B', dificuldade: 'facil', tema: 'Matéria e misturas',
+                   explicacao: 'A molécula de água tem dois átomos de hidrogênio e um de oxigênio.'
+               },
+               {
+                   pergunta: 'Na fotossíntese, em qual estrutura ocorre a fase fotoquímica (clara)?',
+                   alternativas: ['Estroma', 'Tilacoides do cloroplasto', 'Mitocôndria', 'Complexo golgiense', 'Ribossomo'],
+                   correta: 'B', dificuldade: 'medio', tema: 'Bioenergética',
+                   explicacao: 'A fase clara acontece nas membranas dos tilacoides; o ciclo de Calvin ocorre no estroma.'
+               }
+           ];
+           const url = URL.createObjectURL(new Blob([JSON.stringify(modelo, null, 2)], { type: 'application/json' }));
+           const a = document.createElement('a'); a.href = url; a.download = 'perguntas_rapidas_modelo.json'; document.body.appendChild(a); a.click(); a.remove();
+           setTimeout(() => URL.revokeObjectURL(url), 1000);
+       }
+       function exportPerguntasRapidas() {
+           const bank = appState.perguntasRapidas || [];
+           if (!bank.length) { setPerguntaImportStatus('Ainda não há perguntas rápidas neste edital para exportar.', 'error'); return; }
+           const data = {
+               hub: currentHubId, exportedAt: hojeLocal(),
+               perguntasRapidas: bank.map(q => ({
+                   pergunta: q.pergunta, alternativas: q.alternativas, correta: q.correta,
+                   dificuldade: q.dificuldade, topico: q.topico || '', tema: q.temaImportado || '', explicacao: q.explicacao || ''
+               }))
+           };
+           const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+           const a = document.createElement('a'); a.href = url; a.download = `perguntas_rapidas_${currentHubId}_${hojeLocal()}.json`; document.body.appendChild(a); a.click(); a.remove();
+           setTimeout(() => URL.revokeObjectURL(url), 1000);
+           setPerguntaImportStatus(`Exportadas ${bank.length} perguntas deste edital.`, 'ok');
+       }
+       function addPerguntaRapida() {
+           const get = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+           const item = sanitizePerguntaRapida({
+               pergunta: get('pr-pergunta'),
+               alternativas: [get('pr-alt-a'), get('pr-alt-b'), get('pr-alt-c'), get('pr-alt-d'), get('pr-alt-e')],
+               correta: get('pr-correta'), dificuldade: get('pr-dificuldade'),
+               topico: get('pr-topico'), explicacao: get('pr-explicacao')
+           });
+           if (!item) return alert('Preencha a pergunta, as 5 alternativas e a correta.');
+           if (!Array.isArray(appState.perguntasRapidas)) appState.perguntasRapidas = [];
+           appState.perguntasRapidas.push({
+               id: Date.now(), pergunta: item.pergunta, alternativas: item.alternativas, correta: item.correta,
+               dificuldade: item.dificuldade, topico: resolveFlashcardTopico(currentHubId, item.topicoRaw),
+               temaImportado: '', explicacao: item.explicacao || '', criadaEm: hojeLocal()
+           });
+           ['pr-pergunta', 'pr-alt-a', 'pr-alt-b', 'pr-alt-c', 'pr-alt-d', 'pr-alt-e', 'pr-explicacao'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+           saveState(true, true);
+           renderPerguntasRapidas();
+       }
+       function renderPerguntasRapidas() {
+           const statsEl = document.getElementById('pr-stats');
+           const sessionEl = document.getElementById('pr-session');
+           if (!statsEl || !sessionEl) return;
+           if (treinoRapido && treinoRapido.hubId !== currentHubId) treinoRapido = null;
+           const bank = appState.perguntasRapidas || [];
+           const log = appState.treinoRapidoLog || [];
+           const counts = { facil: 0, medio: 0, dificil: 0 };
+           bank.forEach(q => { if (counts[q.dificuldade] !== undefined) counts[q.dificuldade]++; });
+           const totLog = log.reduce((s, p) => s + (Number(p.total) || 0), 0);
+           const acLog = log.reduce((s, p) => s + (Number(p.acertos) || 0), 0);
+           const ultimo = log.length ? dataBR(log[log.length - 1].data) : '—';
+           statsEl.textContent = bank.length
+               ? `Banco deste edital: ${bank.length} perguntas (fácil ${counts.facil} • médio ${counts.medio} • difícil ${counts.dificil}) • Treinos registrados: ${log.length} • Aproveitamento: ${totLog ? Math.round(acLog / totLog * 100) : 0}% (${acLog}/${totLog}) • Último treino: ${ultimo}`
+               : 'Banco vazio por enquanto. Importe um pacote ou crie a primeira pergunta abaixo.';
+           if (!treinoRapido) {
+               sessionEl.innerHTML = bank.length
+                   ? '<p class="nota" style="margin-top:14px;">Escolha dificuldade/tópico e clique em “Iniciar treino”. Uma pergunta por vez, com explicação logo após responder.</p>'
+                   : '<p class="nota" style="margin-top:14px;">Importe perguntas (JSON, CSV ou texto) para liberar o treino rápido deste edital.</p>';
+           }
+       }
+       function embaralharArray(arr) {
+           const a = [...arr];
+           for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+           return a;
+       }
+       function startTreinoRapido() {
+           const dif = (document.getElementById('pr-filtro-dificuldade') || {}).value || 'todas';
+           const topico = (document.getElementById('pr-filtro-topico') || {}).value || '';
+           const qtd = parseInt((document.getElementById('pr-qtd') || {}).value || '5', 10) || 5;
+           let pool = [...(appState.perguntasRapidas || [])];
+           if (dif !== 'todas') pool = pool.filter(q => q.dificuldade === dif);
+           if (topico) pool = pool.filter(q => q.topico === topico);
+           if (!pool.length) return alert('Nenhuma pergunta nesse filtro. Importe mais perguntas ou ajuste dificuldade/tópico.');
+           treinoRapido = {
+               hubId: currentHubId, seq: embaralharArray(pool).slice(0, qtd),
+               idx: 0, acertos: 0, escolha: '', respondida: false, inicio: Date.now(),
+               filtro: { dificuldade: dif, topico }
+           };
+           renderTreinoRapido();
+       }
+       function renderTreinoRapido() {
+           const sessionEl = document.getElementById('pr-session');
+           if (!sessionEl || !treinoRapido) return;
+           const q = treinoRapido.seq[treinoRapido.idx];
+           if (!q) return;
+           const total = treinoRapido.seq.length;
+           const opts = q.alternativas.map((a, i) => {
+               const L = 'ABCDE'[i];
+               let cls = 'pr-option';
+               if (treinoRapido.respondida) {
+                   if (L === q.correta) cls += ' correct';
+                   else if (L === treinoRapido.escolha) cls += ' wrong';
+               }
+               return `<button class="${cls}" ${treinoRapido.respondida ? 'disabled' : ''} onclick="responderPerguntaRapida('${L}')"><b>${L})</b> ${esc(a)}</button>`;
+           }).join('');
+           let fb = '';
+           if (treinoRapido.respondida) {
+               const ok = treinoRapido.escolha === q.correta;
+               const certaTxt = q.alternativas[q.correta.charCodeAt(0) - 65] || '';
+               fb = `<div class="pr-feedback ${ok ? 'ok' : 'error'}">${ok ? 'Correta!' : 'Não foi desta vez. Resposta certa: ' + q.correta + ') ' + esc(certaTxt)}${q.explicacao ? '\n' + esc(q.explicacao) : ''}</div>`
+                   + `<button class="btn btn-primary" onclick="proximaPerguntaRapida()">${treinoRapido.idx + 1 < total ? 'Próxima pergunta' : 'Ver resultado'}</button>`;
+           }
+           sessionEl.innerHTML = `
+               <div class="pr-session-head"><span>Pergunta ${treinoRapido.idx + 1} de ${total}</span><span>Acertos: ${treinoRapido.acertos}</span></div>
+               <div class="pr-bar"><div style="width:${Math.round(treinoRapido.idx / total * 100)}%"></div></div>
+               <p class="pr-question">${esc(q.pergunta)}</p>
+               <div class="pr-options">${opts}</div>
+               ${fb}`;
+       }
+       function responderPerguntaRapida(letra) {
+           if (!treinoRapido || treinoRapido.respondida) return;
+           const q = treinoRapido.seq[treinoRapido.idx];
+           treinoRapido.escolha = letra;
+           treinoRapido.respondida = true;
+           if (letra === q.correta) treinoRapido.acertos++;
+           renderTreinoRapido();
+       }
+       function proximaPerguntaRapida() {
+           if (!treinoRapido) return;
+           if (treinoRapido.idx + 1 < treinoRapido.seq.length) {
+               treinoRapido.idx++;
+               treinoRapido.escolha = '';
+               treinoRapido.respondida = false;
+               renderTreinoRapido();
+           } else {
+               finalizarTreinoRapido();
+           }
+       }
+       function finalizarTreinoRapido() {
+           if (!treinoRapido) return;
+           const total = treinoRapido.seq.length;
+           const acertos = treinoRapido.acertos;
+           const segundos = Math.max(0, Math.round((Date.now() - treinoRapido.inicio) / 1000));
+           const pct = total ? Math.round(acertos / total * 100) : 0;
+           if (!Array.isArray(appState.treinoRapidoLog)) appState.treinoRapidoLog = [];
+           appState.treinoRapidoLog.push({
+               id: Date.now(), data: hojeLocal(), total, acertos, segundos,
+               dificuldade: treinoRapido.filtro.dificuldade, topico: treinoRapido.filtro.topico || ''
+           });
+           const resumo = `<div class="pr-result" style="margin-top:16px;"><h4 style="color:var(--text-main);margin:0 0 8px;">Treino concluído!</h4><p class="nota">Acertos: <b>${acertos}/${total} (${pct}%)</b> • Tempo: ${segundos}s</p><div class="pr-actions"><button class="btn btn-primary" onclick="startTreinoRapido()"><i class="fas fa-redo"></i> Treinar de novo</button><button class="btn" style="background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border);" onclick="encerrarTreinoRapido()">Encerrar</button></div></div>`;
+           treinoRapido = null;
+           saveState(false, true);
+           renderPerguntasRapidas();
+           const sessionEl = document.getElementById('pr-session');
+           if (sessionEl) sessionEl.innerHTML = resumo;
+       }
+       function encerrarTreinoRapido() {
+           treinoRapido = null;
+           renderPerguntasRapidas();
        }
        // DASHBOARD & ATUALIZAÇÃO GLOBAL
        function updateDashboard() {
@@ -2576,5 +3052,5 @@
        renderErroCausas();
    </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a701fd14fc02f4be',t:'MTc5ODMwODA2Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a701fd14fc02f4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70208c86f77579b',t:'MTc5ODMwODU0Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70208c86f77579b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
