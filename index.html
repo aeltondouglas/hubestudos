@@ -287,6 +287,10 @@
        .pareto-row .p-bar { flex:1; height:14px; background:rgba(15,23,42,.6); border-radius:7px; overflow:hidden; }
        .pareto-row .p-bar > div { height:100%; background:linear-gradient(90deg,#EF4444,#F59E0B); border-radius:7px; }
        .pareto-row .p-val { width:40px; text-align:right; font-weight:bold; }
+       .fc-import-hint code { overflow-wrap: anywhere; }
+       .chart-scroll-inner canvas { max-width: 100%; }
+       .task-label { min-width: 0; }
+       .mobcards-wrap { overflow-x: auto; }
        /* Caderno de Erros: texto longo nunca estoura a tela; no celular, cada erro vira um card */
        .erros-wrap { overflow-x: auto; }
        .erros-table td { overflow-wrap: anywhere; }
@@ -324,6 +328,43 @@
        .flashcard .fc-top { position:absolute; bottom:8px; left:12px; right:12px; font-size:.68rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
        .backup-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; background:rgba(15,23,42,.5); font-size:.85rem; }
        @media (max-width:768px){ .pareto-row .p-label { width:104px; font-size:.78rem; } .modal-card{padding:18px;} }
+       /* ===== Mobile polish: topo, checklist, roteiro, tabelas em cards, Pomodoro ===== */
+       @media (max-width: 768px) {
+           .hub-btn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; line-height:1.15; padding:10px 4px; }
+           .hub-btn i { font-size:1.05rem; }
+           .topbar { flex-direction:column; align-items:flex-start; gap:4px; padding:12px 15px; }
+           .topbar > div:first-child { line-height:1.4; }
+           #hub-subtitle { display:block; margin-left:26px; font-size:.8rem; }
+           #date-display { margin-left:26px; font-size:.8rem; }
+           .task:hover { transform:none; }
+           .task { flex-wrap:wrap; row-gap:3px; }
+           .task input { flex:0 0 auto; margin-right:10px; }
+           .task-label { flex:1 1 55%; min-width:0; }
+           .task .tag-2022, .task .tag-inc, .task .tag-note { order:4; white-space:normal; overflow-wrap:anywhere; min-width:0; margin-left:28px; }
+           .task-tools { order:3; flex:0 0 auto; margin-left:auto; }
+           .accordion-header { gap:12px; }
+           .accordion-header:hover { padding-left:18px; }
+           .accordion-header > span:first-child { min-width:0; }
+           .area-count { flex-shrink:0; white-space:nowrap; }
+           .roteiro-main { flex:1 1 calc(100% - 48px); }
+           .roteiro-acoes { flex:1 1 100%; flex-direction:row; }
+           .roteiro-acoes .mini-btn { flex:1 1 0; white-space:normal; padding:8px 6px; text-align:center; }
+           .pomodoro-btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+           .pomodoro-btns .btn, .pomodoro-modes .btn { flex:1 1 0; min-width:0; padding:12px 4px; }
+           #chartScrollDiv { width:100% !important; }
+           .mobcards-wrap { overflow-x:visible; }
+           .mobcards { border-spacing:0; margin-top:0; }
+           .mobcards thead { display:none; }
+           .mobcards, .mobcards tbody, .mobcards tr, .mobcards td { display:block; width:100%; box-sizing:border-box; }
+           .mobcards tr { margin:0 0 14px; border:1px solid var(--border); border-radius:12px; padding:8px 2px; }
+           .mobcards tr:hover { transform:none; }
+           .mobcards td { padding:7px 14px; border-radius:0 !important; border:none !important; font-size:.92rem; overflow-wrap:anywhere; }
+           .mobcards td::before { content:attr(data-label); display:block; font-size:.66rem; font-weight:600; text-transform:uppercase; letter-spacing:.8px; color:var(--text-muted); margin-bottom:3px; }
+           .mobcards td.no-label::before { content:none; }
+           .mobcards td.mob-acoes-td { display:flex; align-items:center; justify-content:flex-end; }
+           .mobcards td.mob-acoes-td::before { content:none; }
+       }
+       @media (max-width: 480px) { .timer { font-size:2.9rem; } }
    </style>
    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -363,7 +404,7 @@
            <div class="nav-item" onclick="changeTab('revisao', this)"><i class="fas fa-rotate"></i> Central de Revisão</div>
            <div class="nav-item" onclick="changeTab('frequencia', this)"><i class="fas fa-chart-bar"></i> Frequência dos Assuntos</div>
            <div class="nav-item" onclick="changeTab('plano', this)"><i class="fas fa-list-check"></i> Acompanhar Edital</div>
-           <div class="nav-item" onclick="changeTab('questoes', this)"><i class="fas fa-bullseye"></i> QConcursos</div>
+           <div class="nav-item" onclick="changeTab('questoes', this)"><i class="fas fa-bullseye"></i> Registro de Questões</div>
            <div class="nav-item" onclick="changeTab('erros', this)"><i class="fas fa-triangle-exclamation"></i> Caderno de Erros</div>
            <div class="nav-item" onclick="changeTab('perguntas-rapidas', this)"><i class="fas fa-bolt"></i> Perguntas Rápidas</div>
            <div class="nav-item" onclick="changeTab('flashcards', this)"><i class="fas fa-layer-group"></i> Flashcards</div>
@@ -531,7 +572,7 @@
            </section>
            <!-- TRACKER DE QUESTÕES -->
            <section id="questoes" class="section">
-               <h2 class="title">Registro Diário</h2>
+               <h2 class="title">Registro de Questões</h2>
                <div class="card" style="margin-bottom: 25px;">
                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
                        <div class="form-group">
@@ -560,10 +601,10 @@
                <div class="card" style="margin-bottom: 25px;">
                    <h3><i class="fas fa-chart-bar"></i> Desempenho por Disciplina</h3>
                    <p class="nota" id="q-nota" style="margin-bottom: 10px;"></p>
-                   <div style="overflow-x: auto;"><table><thead><tr><th>Disciplina</th><th>Total</th><th>Acerto</th><th>Saldo</th></tr></thead><tbody id="q-materias"></tbody></table></div>
+                   <div class="mobcards-wrap"><table class="mobcards"><thead><tr><th>Disciplina</th><th>Total</th><th>Acerto</th><th>Saldo</th></tr></thead><tbody id="q-materias"></tbody></table></div>
                </div>
-               <div style="overflow-x: auto;">
-                   <table>
+               <div class="mobcards-wrap">
+                   <table class="mobcards">
                        <thead>
                            <tr>
                                <th>Data</th>
@@ -841,8 +882,8 @@
                </div>
                <div class="card">
                    <h3><i class="fas fa-clock-rotate-left"></i> Histórico de simulados</h3>
-                   <div style="overflow-x:auto;">
-                       <table>
+                   <div class="mobcards-wrap">
+                       <table class="mobcards">
                            <thead><tr><th>Data</th><th>Banca</th><th>Questões</th><th>Acertos</th><th>Erros</th><th>Branco</th><th>Resultado</th><th>Ação</th></tr></thead>
                            <tbody id="sim-history"></tbody>
                        </table>
@@ -897,12 +938,12 @@
                <div class="card pomodoro-controls">
                    <h3 id="timer-mode" style="font-size: 1.2rem; color: var(--text-main);">Tempo de Foco</h3>
                    <div class="timer" id="time-display">25:00</div>
-                   <div style="margin-bottom: 25px;">
+                   <div class="pomodoro-btns" style="margin-bottom: 25px;">
                        <button class="btn btn-success" onclick="startTimer()"><i class="fas fa-play"></i> Iniciar</button>
                        <button class="btn btn-primary" style="background: #EAB308; box-shadow: 0 4px 6px rgba(234, 179, 8, 0.2);" onclick="pauseTimer()"><i class="fas fa-pause"></i> Pausar</button>
                        <button class="btn" style="background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border);" onclick="resetTimer()"><i class="fas fa-redo"></i> Resetar</button>
                    </div>
-                   <div style="border-top: 1px solid var(--border); padding-top: 25px; display: flex; justify-content: center; gap: 10px;">
+                   <div class="pomodoro-modes" style="border-top: 1px solid var(--border); padding-top: 25px; display: flex; justify-content: center; gap: 10px;">
                        <button class="btn" style="background: rgba(56, 189, 248, 0.2); color: var(--accent);" onclick="setMode(25)">Foco (25m)</button>
                        <button class="btn" style="background: rgba(16, 185, 129, 0.2); color: var(--success);" onclick="setMode(5)">Pausa (5m)</button>
                    </div>
@@ -1138,7 +1179,7 @@
            const stats = statsPorDia();
            const dates = Object.keys(stats).filter(d => d.startsWith(mesPrefixo())).sort();
            document.getElementById('chart-title').textContent = `Acertos e Erros por Dia – ${MESES[viewMonth]}`;
-           scrollDiv.style.width = Math.max(dates.length * 60, 300) + 'px';
+           scrollDiv.style.width = window.innerWidth <= 768 ? '100%' : Math.max(dates.length * 60, 300) + 'px';
            const serie = (label, k, cor, fundo) => ({
                label, data: dates.map(d => stats[d][k]), borderColor: cor, backgroundColor: fundo,
                fill: true, tension: 0.3, pointRadius: 5, pointHoverRadius: 7, pointBackgroundColor: cor
@@ -1156,7 +1197,7 @@
                    interaction: { mode: 'index', intersect: false },
                    scales: {
                        y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
-                       x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                       x: { ticks: { color: '#94a3b8', font: { size: window.innerWidth <= 768 ? 10 : 12 }, maxRotation: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } }
                    },
                    plugins: {
                        legend: { display: true, labels: { color: '#F8FAFC' } },
@@ -1194,7 +1235,7 @@
                rotulo = c => ` ${c.parsed.x} de 120 itens`;
            }
            document.getElementById('freq-zero').innerHTML = zero.length ? `<strong>No edital, mas sem item em 2022:</strong> ${zero.map(t => esc(t.t)).join('; ')}.` : '';
-           const larguraMax = window.innerWidth <= 768 ? 24 : 58;
+           const larguraMax = window.innerWidth <= 768 ? 20 : 58;
            const quebra = txt => { const l = ['']; txt.split(' ').forEach(p => { if ((l[l.length - 1] + ' ' + p).length > larguraMax && l[l.length - 1]) l.push(p); else l[l.length - 1] = (l[l.length - 1] + ' ' + p).trim(); }); return l; };
            const rotulos = itens.map(i => quebra(i.t));
            document.getElementById('freqWrapper').style.height = Math.max(160, 50 + rotulos.reduce((a, r) => a + 16 + r.length * 15, 0)) + 'px';
@@ -1204,11 +1245,12 @@
                data: { labels: rotulos, datasets: [{ data: itens.map(i => i.n), backgroundColor: 'rgba(56, 189, 248, 0.75)', borderColor: '#38BDF8', borderWidth: 1, borderRadius: 6 }] },
                options: {
                    indexAxis: 'y',
+                   layout: { padding: { right: window.innerWidth <= 768 ? 12 : 0 } },
                    responsive: true,
                    maintainAspectRatio: false,
                    scales: {
-                       x: { beginAtZero: true, title: { display: true, text: eixoX, color: '#94a3b8' }, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,0.05)' } },
-                       y: { ticks: { color: '#F8FAFC', autoSkip: false, font: { size: 11 } }, grid: { display: false } }
+                       x: { beginAtZero: true, title: { display: true, text: eixoX, color: '#94a3b8', font: { size: window.innerWidth <= 768 ? 10 : 12 } }, ticks: { color: '#94a3b8', precision: 0, font: { size: window.innerWidth <= 768 ? 10 : 12 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                       y: { ticks: { color: '#F8FAFC', autoSkip: false, font: { size: window.innerWidth <= 768 ? 10 : 11 } }, grid: { display: false } }
                    },
                    plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => itens[c[0].dataIndex].t, label: rotulo } } }
                }
@@ -1501,7 +1543,7 @@
                    { banca: "CEBRASPE • CERTO/ERRADO", titulo: "1 errada anula 1 certa: branco é estratégia", texto: "No modelo Cebraspe, marcar no chute troca +1 por saldo negativo quando erra. Deixe em branco o item em que você está entre duas leituras e volte nele só se surgir certeza. Branco, aqui, não é derrota: é proteção do saldo." },
                    { banca: "CEBRASPE • ITEM LONGO", titulo: "Uma palavra trocada derruba o item inteiro", texto: "O distrator clássico é a frase quase toda certa com uma troca no meio: data, prazo, número de lei, órgão competente, sempre, apenas ou negação escondida. Leia nomeando sujeito, número e verbo: se um dos três divergir da fonte, o item é ERRADO, mesmo reconhecendo o assunto." },
                    { banca: "CEBRASPE • ABSOLUTOS", titulo: "Desconfie de sempre, nunca, em qualquer hipótese", texto: "Absoluto transforma regra com exceção em erro. Em Biologia, troque sempre produz por em que condições produz?: fotossíntese, fermentação e respiração variam por célula, luz, oxigênio e contexto. Se o item não traz a condição, suspeite." },
-                   { banca: "MÚLTIPLA ESCOLHA • IDECAN/FGV (TREINO)", titulo: "EXCETO e NÃO mudam a questão inteira", texto: "No treino por QConcursos (IDECAN/FGV), sublinhe EXCETO, NÃO, INCORRETA e a forma VERDADEIRA logo no comando. Quem marca a primeira alternativa que reconhece como certa cai no distrator quando a banca pediu a errada. Releia o comando antes de passar." },
+                   { banca: "MÚLTIPLA ESCOLHA • IDECAN/FGV (TREINO)", titulo: "EXCETO e NÃO mudam a questão inteira", texto: "No treino de questões (IDECAN/FGV), sublinhe EXCETO, NÃO, INCORRETA e a forma VERDADEIRA logo no comando. Quem marca a primeira alternativa que reconhece como certa cai no distrator quando a banca pediu a errada. Releia o comando antes de passar." },
                    { banca: "MÚLTIPLA ESCOLHA", titulo: "Todas parecem certas: volte ao comando", texto: "IDECAN/FGV costumam montar distratores plausíveis em que só uma alternativa responde exatamente ao que foi perguntado (causa, consequência, função, etapa). Elimine confrontando cada alternativa com o comando, não com sua memória solta do tema." },
                    { banca: "BIOLOGIA • CONCEITOS VIZINHOS", titulo: "Pares que a banca troca de propósito", texto: "Treine pares vizinhos até virarem reflexo: mitose x meiose, DNA x cromossomo/gene, artéria x veia, calor x temperatura, massa x energia, seleção natural x Lamarck, cadeia x teia alimentar, magnificação do microscópio x resolução. É assim que nasce o distrator bom." },
                    { banca: "LEGISLAÇÃO PE", titulo: "Número e ano: a pegadinha mora aí", texto: "Em legislação, a banca troca ano, número da lei, artigo ou competência. Confira Estatuto do Servidor PE (Lei nº 6.123/1968), PEE/PE (Lei nº 15.533/2015) e Currículo de Pernambuco pela fonte — e não confunda com PEE/PB ou regime da Paraíba, excluídos desta mesclagem." },
@@ -1771,12 +1813,12 @@
            renderQuestions();
        }
        function renderQuestions() {
-           const linha = q => `<td>${q.total}</td><td style="color: var(--success); font-weight:bold;">${q.acertos}</td><td style="color: var(--danger);">${q.erros}</td><td>${q.branco || 0}</td>`;
+           const linha = q => `<td data-label="Total">${q.total}</td><td data-label="Acertos" style="color: var(--success); font-weight:bold;">${q.acertos}</td><td data-label="Erros" style="color: var(--danger);">${q.erros}</td><td data-label="Em branco">${q.branco || 0}</td>`;
            const ordenadas = [...appState.questoes].sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
            document.getElementById('q-history').innerHTML = ordenadas.map(q => `
-               <tr><td>${dataBR(esc(q.data))}</td><td>${esc(q.materia || 'Geral')}</td>${linha(q)}
-               <td><div style="background:rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; display:inline-block;">${q.total ? (q.acertos / q.total * 100).toFixed(1) : 0}%</div></td>
-               <td><button onclick="deleteQuestionLog(${q.id})" aria-label="Excluir registro" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+               <tr><td data-label="Data">${dataBR(esc(q.data))}</td><td data-label="Disciplina">${esc(q.materia || 'Geral')}</td>${linha(q)}
+               <td data-label="Desempenho"><div style="background:rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; display:inline-block;">${q.total ? (q.acertos / q.total * 100).toFixed(1) : 0}%</div></td>
+               <td class="no-label mob-acoes-td"><button onclick="deleteQuestionLog(${q.id})" aria-label="Excluir registro" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;"><i class="fas fa-trash"></i></button></td></tr>`).join('');
            const m = {};
            appState.questoes.forEach(q => {
                const k = q.materia || 'Geral'; m[k] = m[k] || { t: 0, a: 0, e: 0 };
@@ -1784,8 +1826,8 @@
            });
            document.getElementById('q-materias').innerHTML = Object.entries(m).sort((x, y) => x[1].a / x[1].t - y[1].a / y[1].t).map(([k, v]) => {
                const saldo = v.a - v.e;
-               return `<tr><td>${esc(k)}</td><td>${v.t}</td><td>${v.t ? Math.round(v.a / v.t * 100) : 0}%</td><td style="font-weight:bold; color: var(--${saldo >= 0 ? 'success' : 'danger'});">${saldo > 0 ? '+' : ''}${saldo}</td></tr>`;
-           }).join('') || '<tr><td colspan="4">Nenhum registro ainda.</td></tr>';
+               return `<tr><td data-label="Disciplina">${esc(k)}</td><td data-label="Total">${v.t}</td><td data-label="Acerto">${v.t ? Math.round(v.a / v.t * 100) : 0}%</td><td data-label="Saldo" style="font-weight:bold; color: var(--${saldo >= 0 ? 'success' : 'danger'});">${saldo > 0 ? '+' : ''}${saldo}</td></tr>`;
+           }).join('') || '<tr><td colspan="4" class="no-label">Nenhum registro ainda.</td></tr>';
        }
        // FLASHCARDS
        function addFlashcard() {
@@ -2965,11 +3007,11 @@
            if (!hist) return;
            const ordenadas = [...appState.simulados].sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
            hist.innerHTML = ordenadas.map(s => `
-               <tr><td>${dataBR(esc(s.data))}</td><td>${s.banca === 'cebraspe' ? 'Cebraspe' : 'Múltipla escolha'}</td><td>${s.total}</td>
-               <td style="color:var(--success); font-weight:bold;">${s.acertos}</td><td style="color:var(--danger);">${s.erros}</td><td>${s.branco}</td>
-               <td><strong>${esc(s.resultado)}</strong></td>
-               <td><button onclick="deleteSimulado(${s.id})" aria-label="Excluir simulado" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;"><i class="fas fa-trash"></i></button></td></tr>`).join('')
-               || '<tr><td colspan="8">Nenhum simulado feito ainda.</td></tr>';
+               <tr><td data-label="Data">${dataBR(esc(s.data))}</td><td data-label="Banca">${s.banca === 'cebraspe' ? 'Cebraspe' : 'Múltipla escolha'}</td><td data-label="Questões">${s.total}</td>
+               <td data-label="Acertos" style="color:var(--success); font-weight:bold;">${s.acertos}</td><td data-label="Erros" style="color:var(--danger);">${s.erros}</td><td data-label="Branco">${s.branco}</td>
+               <td data-label="Resultado"><strong>${esc(s.resultado)}</strong></td>
+               <td class="no-label mob-acoes-td"><button onclick="deleteSimulado(${s.id})" aria-label="Excluir simulado" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;"><i class="fas fa-trash"></i></button></td></tr>`).join('')
+               || '<tr><td colspan="8" class="no-label">Nenhum simulado feito ainda.</td></tr>';
        }
        // --- Laboratório de Redação ---
        let redT = { id: null, elapsed: 0, running: false };
@@ -3351,5 +3393,5 @@
        renderErroCausas();
    </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70bc4e75c286cab',t:'MTc5ODQxMDYyMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70bc4e75c286cab',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70be0365a5e16e9',t:'MTc5ODQxMTczOA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70be0365a5e16e9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
