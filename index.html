@@ -211,19 +211,21 @@
        /* Seletor de edital (hubs): dois botões simples, uma cor para cada edital */
        .hub-selector { display:flex; gap:10px; padding:10px 30px; background:rgba(15,23,42,.6); border-bottom:1px solid var(--border); }
        .hub-btn { flex:1; min-width:0; padding:10px 14px; border-radius:10px; border:1px solid; cursor:pointer; text-align:center; transition:all .25s; font-size:.95rem; font-weight:700; }
-       .hub-btn-biologia { --hub:#38BDF8; color:var(--hub); border-color:rgba(56,189,248,.45); background:rgba(56,189,248,.08); }
-       .hub-btn-ciencias { --hub:#34D399; color:var(--hub); border-color:rgba(52,211,153,.45); background:rgba(52,211,153,.08); }
+       .hub-btn-biologia { --hub:#34D399; color:var(--hub); border-color:rgba(52,211,153,.45); background:rgba(52,211,153,.08); }
+       .hub-btn-ciencias { --hub:#38BDF8; color:var(--hub); border-color:rgba(56,189,248,.45); background:rgba(56,189,248,.08); }
+       .hub-btn-quimica { --hub:#F87171; color:var(--hub); border-color:rgba(248,113,113,.45); background:rgba(248,113,113,.08); }
        .hub-btn:hover { filter:brightness(1.25); }
        .hub-btn.active { color:#fff; border-color:var(--hub); }
-       .hub-btn-biologia.active { background:rgba(56,189,248,.25); box-shadow:0 0 14px rgba(56,189,248,.35); }
-       .hub-btn-ciencias.active { background:rgba(52,211,153,.25); box-shadow:0 0 14px rgba(52,211,153,.35); }
+       .hub-btn-biologia.active { background:rgba(52,211,153,.25); box-shadow:0 0 14px rgba(52,211,153,.35); }
+       .hub-btn-ciencias.active { background:rgba(56,189,248,.25); box-shadow:0 0 14px rgba(56,189,248,.35); }
+       .hub-btn-quimica.active { background:rgba(248,113,113,.25); box-shadow:0 0 14px rgba(248,113,113,.35); }
        .tag-inc { font-size:.72rem; padding:3px 8px; border-radius:10px; background:rgba(245,158,11,.15); color:#FCD34D; white-space:nowrap; margin-left:10px; }
        .dicas-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; margin-top:18px; }
        .dica-card { background:var(--card-bg); border:1px solid var(--border); border-radius:12px; padding:20px; }
        .dica-card h3 { color:var(--accent); font-size:1rem; margin-bottom:10px; }
        .dica-card p { color:var(--text-muted); line-height:1.6; font-size:.92rem; }
        .dica-card .banca { display:inline-block; font-size:.72rem; padding:3px 8px; border-radius:10px; background:rgba(56,189,248,.15); color:var(--accent); margin-bottom:10px; }
-       @media (max-width:768px){ .hub-selector{padding:10px 15px;} .hub-btn{font-size:.88rem; padding:10px 6px;} }
+       @media (max-width:768px){ .hub-selector{padding:10px 12px; gap:8px;} .hub-btn{font-size:.8rem; padding:10px 4px;} }
        /* Nuvem (Firebase) + tela de login */
        .cloud-status { font-size:.78rem; color:var(--text-muted); line-height:1.45; padding:0 2px; }
        .cloud-status.synced { color:var(--success); }
@@ -365,8 +367,9 @@
            <div class="global-progress-bar" id="top-progress-bar"></div>
        </div>
        <div class="hub-selector" role="tablist" aria-label="Escolher edital">
-           <button class="hub-btn hub-btn-biologia active" id="hub-btn-seepe" onclick="switchHub('seepe')" aria-pressed="true">Professor Biologia</button>
-           <button class="hub-btn hub-btn-ciencias" id="hub-btn-vitoria" onclick="switchHub('vitoria')" aria-pressed="false">Professor Ciências</button>
+           <button class="hub-btn hub-btn-biologia active" id="hub-btn-seepe" onclick="switchHub('seepe')" aria-pressed="true"><i class="fas fa-leaf"></i> Professor Biologia</button>
+           <button class="hub-btn hub-btn-ciencias" id="hub-btn-vitoria" onclick="switchHub('vitoria')" aria-pressed="false"><i class="fas fa-flask"></i> Professor Ciências</button>
+           <button class="hub-btn hub-btn-quimica" id="hub-btn-quimica" onclick="switchHub('quimica')" aria-pressed="false"><i class="fas fa-atom"></i> Professor Química</button>
        </div>
        <header class="topbar">
            <div><i class="fas fa-rocket" style="color: var(--accent); margin-right:8px;"></i> <strong id="hub-title">SEE/PE — Biologia</strong> <span id="hub-subtitle" style="color:var(--text-muted); font-size:.85rem;"></span></div>
@@ -634,6 +637,7 @@
                            <select id="fc-import-hub">
                                <option value="seepe">Professor Biologia — SEE/PE</option>
                                <option value="vitoria">Professor Ciências — Vitória</option>
+                               <option value="quimica">Professor Química — SEE/PE</option>
                            </select>
                        </div>
                        <div class="form-group">
@@ -703,6 +707,7 @@
                            <select id="pr-import-hub">
                                <option value="seepe">Professor Biologia — SEE/PE</option>
                                <option value="vitoria">Professor Ciências — Vitória</option>
+                               <option value="quimica">Professor Química — SEE/PE</option>
                            </select>
                        </div>
                        <div class="form-group">
@@ -1005,13 +1010,13 @@
                const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
                if (raw && typeof raw === 'object' && raw.hubs && raw.hubs.seepe) {
                    return {
-                       activeHub: raw.activeHub === 'vitoria' ? 'vitoria' : 'seepe',
-                       hubs: { seepe: normalizeHubState(raw.hubs.seepe), vitoria: normalizeHubState(raw.hubs.vitoria) }
+                       activeHub: (raw.activeHub === 'vitoria' || raw.activeHub === 'quimica') ? raw.activeHub : 'seepe',
+                       hubs: { seepe: normalizeHubState(raw.hubs.seepe), vitoria: normalizeHubState(raw.hubs.vitoria), quimica: normalizeHubState(raw.hubs.quimica) }
                    };
                }
-               return { activeHub: 'seepe', hubs: { seepe: normalizeHubState(raw), vitoria: normalizeHubState(null) } };
+               return { activeHub: 'seepe', hubs: { seepe: normalizeHubState(raw), vitoria: normalizeHubState(null), quimica: normalizeHubState(null) } };
            } catch (e) {
-               return { activeHub: 'seepe', hubs: { seepe: normalizeHubState(null), vitoria: normalizeHubState(null) } };
+               return { activeHub: 'seepe', hubs: { seepe: normalizeHubState(null), vitoria: normalizeHubState(null), quimica: normalizeHubState(null) } };
            }
        }
        let rootState = loadRootState();
@@ -1439,6 +1444,22 @@
                { id: "vsa_red_pratica", t: "Prática semanal com controle de tempo", n: 0 }
            ] }
        ];
+              const EDITAL_QUIMICA = [
+           { area: "Língua Portuguesa (Conhecimentos Gerais)", prova: true, topics: [{ "id": "qpt_interpretacao", "t": "Compreensão e interpretação de textos de gêneros variados" }, { "id": "qpt_tipos", "t": "Reconhecimento de tipos e gêneros textuais" }, { "id": "qpt_coesao", "t": "Mecanismos de coesão textual, tempos e modos verbais" }, { "id": "qpt_morfossintaxe", "t": "Estrutura morfossintática do período e classes de palavras" }, { "id": "qpt_sintaxe", "t": "Sintaxe: coordenação, subordinação, concordância, regência, crase, pontuação e pronomes" }, { "id": "qpt_reescrita", "t": "Reescrita de frases e parágrafos (significação, substituição e reorganização)" }, { "id": "qpt_ortografia", "t": "Ortografia oficial" }, { "id": "qpt_semantica", "t": "Semântica, funções da linguagem, denotação/conotação e figuras de linguagem" }] },
+           { area: "Legislação (Conhecimentos Gerais)", prova: true, topics: [{ "id": "qleg_cf", "t": "Constituição Federal: arts. 205 a 214" }, { "id": "qleg_ldb", "t": "LDB – Lei nº 9.394/1996 e alterações" }, { "id": "qleg_eca", "t": "ECA – Lei nº 8.069/1990 e alterações" }, { "id": "qleg_lbi", "t": "Lei Brasileira de Inclusão – Lei nº 13.146/2015" }, { "id": "qleg_dcnef", "t": "DCN do Ensino Fundamental de 9 anos – Resolução CNE/CEB nº 7/2010" }, { "id": "qleg_dcnem", "t": "DCN do Ensino Médio – Resolução CNE/CEB nº 3/2018 (conferir normas posteriores)" }, { "id": "qleg_eja", "t": "Diretrizes operacionais da EJA (PNA/BNCC)" }, { "id": "qleg_refem", "t": "Reforma do Ensino Médio – Lei nº 13.415/2017 (conferir alterações da Lei nº 14.945/2024)" }, { "id": "qleg_pee", "t": "Plano Estadual de Educação de PE – Lei nº 15.533/2015" }, { "id": "qleg_est", "t": "Estatuto do Servidor de PE – Lei nº 6.123/1968 (trechos do edital)" }] },
+           { area: "Noções de Direito Administrativo (Conhecimentos Gerais)", prova: true, topics: [{ "id": "qadm_estado", "t": "Estado, governo e administração pública: conceitos, elementos, poderes, fins e princípios" }, { "id": "qadm_org", "t": "Organização administrativa: administração direta e indireta" }, { "id": "qadm_agentes", "t": "Agentes públicos: espécies, classificação, poderes, deveres, cargo, emprego e função" }, { "id": "qadm_poderes", "t": "Poderes administrativos" }, { "id": "qadm_atos", "t": "Atos administrativos: conceitos, requisitos, atributos, classificação, espécies e invalidação" }, { "id": "qadm_controle", "t": "Controle e responsabilização da administração; responsabilidade civil do Estado" }] },
+           { area: "Tecnologia na Educação e Informática (Conhecimentos Gerais)", prova: true, topics: [{ "id": "qinf_google", "t": "Plataforma Google: Sala de Aula, Documentos e Planilhas" }, { "id": "qinf_office", "t": "Windows: edição de textos, planilhas e apresentações" }, { "id": "qinf_seg", "t": "Segurança da informação: vírus, pragas virtuais e backup" }, { "id": "qinf_net", "t": "Internet: conceitos, ferramentas e aplicativos" }, { "id": "qinf_arq", "t": "Organização de arquivos, pastas e programas" }] },
+           { area: "Redação (Prova Discursiva)", prova: false, topics: [{ "id": "qred_estrutura", "t": "Estrutura do texto dissertativo (padrão Cebraspe, até 30 linhas)" }, { "id": "qred_atualidades", "t": "Atualidades para a discursiva: educação, saúde, tecnologia, energia, meio ambiente e sociedade" }, { "id": "qred_ensino_quimica", "t": "Ensino de Química e sociedade: temas prováveis da discursiva" }, { "id": "qred_coesao", "t": "Argumentação, coesão e repertório na redação" }, { "id": "qred_pratica", "t": "Prática: produção de 1 texto semanal (tempo e limite de 30 linhas)" }, { "id": "qred_espelhos", "t": "Padrão preliminar de resposta e critérios de correção (conteúdo × escrita)" }, { "id": "qred_revisao", "t": "Revisão final: comando, tese, parágrafos e fuga ao tema" }] },
+           { area: "Química: História, Estrutura e Ligações", prova: true, topics: [{ "id": "qqui_historia", "t": "História da Química: Alquimia, nascimento da Química moderna e Química e sociedade" }, { "id": "qqui_materia", "t": "Evolução do conceito de matéria: características e propriedades" }, { "id": "qqui_estados", "t": "Sólidos, líquidos e gases reais e ideais: mudanças de estado e diagramas de fase" }, { "id": "qqui_atomico", "t": "Evolução do modelo atômico e propriedades dos átomos (eletronegatividade, afinidade eletrônica)" }, { "id": "qqui_ligacoes", "t": "Ligações iônica e covalente: eletronegatividade, repulsão de pares eletrônicos, geometria molecular e ligação de valência" }, { "id": "qqui_tabela", "t": "Tabela periódica: construção histórica, classificação dos elementos, gases nobres e química do carbono (introdutório)" }] },
+           { area: "Química: Leis, Mol e Cálculos", prova: true, topics: [{ "id": "qqui_leis", "t": "Leis ponderais (Lavoisier, Proust, Dalton, Richter), Gay-Lussac, hipótese de Avogadro, mol e molécula" }, { "id": "qqui_faraday", "t": "Natureza elétrica da matéria: os trabalhos de Faraday" }, { "id": "qqui_estequiometria", "t": "Cálculos estequiométricos" }] },
+           { area: "Química: Soluções e Funções Inorgânicas", prova: true, topics: [{ "id": "qqui_solucoes", "t": "Soluções: misturas, tipos, concentração e solubilidade; eletrólitos e íons em solução aquosa" }, { "id": "qqui_coligativas", "t": "Propriedades coligativas" }, { "id": "qqui_funcoes", "t": "Funções químicas e aplicações: ácidos, bases, sais e óxidos" }, { "id": "qqui_equilibrio_ionico", "t": "Equilíbrio em soluções aquosas: dissociação, hidrólise, precipitação e complexação" }, { "id": "qqui_titulacao", "t": "Indicadores ácido-base, titulação, tampões e estequiometria de soluções" }] },
+           { area: "Química: Cinética, Equilíbrio e Termodinâmica", prova: true, topics: [{ "id": "qqui_cinetica", "t": "Cinética química: velocidades e mecanismos, equação de velocidade, teoria de colisões, complexo ativado e catálise" }, { "id": "qqui_equilibrio", "t": "Equilíbrio químico: fatores que deslocam o equilíbrio" }, { "id": "qqui_termodinamica", "t": "Termodinâmica e termoquímica (mesclagem SEE/PB 2025)", "inc": "Mesclagem SEE/PB 2025 — Química" }] },
+           { area: "Química Orgânica", prova: true, topics: [{ "id": "qqui_org_principios", "t": "Química Orgânica: princípios básicos e nomenclatura orgânica" }, { "id": "qqui_org_funcoes", "t": "Funções orgânicas e grupos funcionais" }, { "id": "qqui_org_isomeria", "t": "Isomeria (mesclagem SEE/PB 2025)", "inc": "Mesclagem SEE/PB 2025 — Química" }, { "id": "qqui_org_reacoes", "t": "Reações orgânicas e mecanismos de reação" }] },
+           { area: "Mesclagem SEE/PB 2025 — Analítica e Ambiental (extra)", prova: false, topics: [{ "id": "qpb_metodos", "t": "Métodos de análise", "inc": "Mesclagem SEE/PB 2025 — Química" }, { "id": "qpb_espectroscopia", "t": "Espectroscopia", "inc": "Mesclagem SEE/PB 2025 — Química" }, { "id": "qpb_cromatografia", "t": "Cromatografia", "inc": "Mesclagem SEE/PB 2025 — Química" }, { "id": "qpb_titrimetria", "t": "Titrimetria (analítica)", "inc": "Mesclagem SEE/PB 2025 — Química" }, { "id": "qpb_ambiental", "t": "Química Ambiental: efeitos dos poluentes, ciclos biogeoquímicos e sustentabilidade", "inc": "Mesclagem SEE/PB 2025 — Química" }] },
+           { area: "Ensino de Química", prova: true, topics: [{ "id": "qens_conhecimento", "t": "Ensino de Química: conhecimento científico e habilidade didática" }, { "id": "qens_abordagens", "t": "Construção do conhecimento em Química: abordagens metodológicas e aprendizagem ativa (mesclagem PB)", "inc": "Mesclagem SEE/PB 2025 — Química" }, { "id": "qens_recursos", "t": "Recursos didáticos de Química: sala de aula e laboratório, técnicas, materiais e segurança laboratorial" }, { "id": "qens_avaliacao", "t": "Avaliação de aprendizagem aplicada ao conhecimento químico" }, { "id": "qens_curriculo_pe", "t": "Competências e habilidades do Currículo de Pernambuco — Química (EM) e Ciências da Natureza" }, { "id": "qens_bncc", "t": "BNCC de Química, temas transversais e Diretrizes (mesclagem SEE/PB 2025)", "inc": "Mesclagem SEE/PB 2025 — Química" }] },
+           { area: "Temas Educacionais e Pedagógicos", prova: true, topics: [{ "id": "qped_planej_concepcao", "t": "Processo de planejamento: Concepção, importância, dimensões e níveis" }, { "id": "qped_planej_participativo", "t": "Planejamento participativo: construção, acompanhamento e avaliação" }, { "id": "qped_planej_escolar", "t": "Planejamento escolar: Planos da escola, do ensino e da aula" }, { "id": "qped_curriculo", "t": "Currículo: do proposto à prática" }, { "id": "qped_diversidade", "t": "Educação para a diversidade, cidadania e direitos humanos" }, { "id": "qped_integral_campo_eja_ambiental", "t": "Educação integral, do campo, EJA e Educação ambiental" }, { "id": "qped_inclusao", "t": "Fundamentos legais da Educação especial/inclusiva e papel do professor" }, { "id": "qped_tendencias", "t": "Tendências pedagógicas na prática escolar; Didática e prática histórico-cultural" }, { "id": "qped_avaliacao", "t": "Avaliação escolar e suas implicações pedagógicas" }, { "id": "qped_ppp", "t": "Projeto político-pedagógico da escola: Concepção, princípios e eixos norteadores" }, { "id": "qped_politicas_gestao", "t": "Políticas Públicas para a Educação Básica e Gestão Democrática" }, { "id": "qped_curriculo_pe", "t": "Parte introdutória do Currículo de Pernambuco (EF e EM) e Itinerário Formativo" }, { "id": "qped_tic", "t": "Tecnologias da informação e comunicação na educação" }, { "id": "qped_sociedade", "t": "Educação/sociedade e prática escolar" }, { "id": "qped_didatica_formacao", "t": "A didática na formação do professor" }, { "id": "qped_aspectos", "t": "Aspectos pedagógicos e sociais da prática educativa, segundo as tendências pedagógicas" }, { "id": "qped_ensapr", "t": "Processo ensino-aprendizagem" }, { "id": "qped_relacao", "t": "Relação professor/aluno" }, { "id": "qped_etica", "t": "Compromisso social e ético do professor" }, { "id": "qped_componentes", "t": "Componentes do processo de ensino: objetivos, conteúdos, métodos, estratégias e meios" }, { "id": "qped_inter", "t": "Interdisciplinaridade e transdisciplinaridade do conhecimento" }, { "id": "qped_papel", "t": "Papel político-pedagógico do ensinar, aprender e pesquisar; função histórico-cultural da escola e comunidade escolar" }] },
+       ];
+       const MATERIAS_QUIMICA = ["Língua Portuguesa", "Legislação", "Direito Administrativo", "Informática", "Química Geral", "Química Inorgânica", "Físico-Química", "Química Orgânica", "Analítica/Ambiental", "Ensino de Química", "Pedagogia/Temas Educacionais", "Redação"];
        let editalData = EDITAL_SEEPE;
        const HUB_META = {
            seepe: {
@@ -1488,6 +1509,68 @@
                ]
            }
        };
+              HUB_META.quimica = {
+           titulo: "SEE/PE — Química",
+           subtitulo: "Cebraspe • Edital nº 1/2021 + mesclagem SEE/PB 2025",
+           mobileHtml: "<i class=\"fas fa-atom\"></i> SEE/PE — Química",
+           planoTitulo: "Plano de Estudos – SEE/PE Química",
+           planoNota: "<strong>Base:</strong> Edital SEE/PE nº 1/2021 (Professor da Educação Básica — Química): provas objetivas <strong>Cebraspe certo/errado</strong> (P1 Conhecimentos Gerais + P2 Conhecimentos Específicos; erro desconta acerto) e discursiva de até 30 linhas. <strong>Mesclagem SEE/PB 2025:</strong> entraram apenas tópicos genéricos de Química que a PB cobra e o PE não detalhava (analítica, ambiental, isomeria, termodinâmica, aprendizagem ativa, BNCC de Química) — <strong>sem nenhum aspecto da Paraíba</strong> (sem leis, currículos ou diretrizes da PB; no lugar deles, Currículo de Pernambuco e BNCC).",
+           freqNota: "<strong>Ainda sem contagem real item a item da prova de Química neste hub</strong> — por isso o gráfico mostra apenas <strong>quantos tópicos cada bloco tem no checklist</strong> (organização do seu plano), <strong>não</strong> incidência de prova. Os tópicos de mesclagem trazem a etiqueta da origem no checklist.",
+           qNota: "Saldo Cebraspe = acertos − erros (item em branco não desconta).",
+           dicasNota: "Perfil <strong>Cebraspe (certo/errado)</strong> do SEE/PE: cada item vale por si e erro desconta acerto. Use estas dicas principalmente na 1ª leitura do item e em itens de cálculo/unidade.",
+           freqOpcoes: ["Tópicos por bloco (checklist)", "Comparar blocos"],
+           materias: MATERIAS_QUIMICA,
+           edital: EDITAL_QUIMICA,
+           dicas: [
+                       {
+                                   "banca": "CEBRASPE • CERTO/ERRADO",
+                                   "titulo": "1 errada anula 1 certa: branco é estratégia",
+                                   "texto": "No modelo Cebraspe do SEE/PE, errar desconta o acerto. Deixe em branco o item em que você está entre duas leituras e só volte se surgir certeza — em Química, isso vale sobretudo para itens de cálculo com uma troca de unidade ou coeficiente."
+                       },
+                       {
+                                   "banca": "QUÍMICA • UNIDADES E COEFICIENTES",
+                                   "titulo": "Troca de unidade derruba o item inteiro",
+                                   "texto": "A pegadinha clássica é a conta certa com a unidade ou o coeficiente errado: mol × mmol, L × mL, concentração em mol/L × g/L, temperatura em °C usada como Kelvin. Antes de julgar, confira unidade, ordem de grandeza e balanceamento da equação."
+                       },
+                       {
+                                   "banca": "QUÍMICA • PARES VIZINHOS",
+                                   "titulo": "Pares que a banca troca de propósito",
+                                   "texto": "Treine até virar reflexo: concentração × solubilidade; dissociação × ionização; ácido × base conjugados; endotérmico × exotérmico; velocidade × equilíbrio (mexer no equilíbrio não altera a constante); polar × apolar; ligação iônica × covalente."
+                       },
+                       {
+                                   "banca": "EQUILÍBRIO • DESLOCAMENTO",
+                                   "titulo": "Catalisador não desloca equilíbrio",
+                                   "texto": "Catalisador acelera a chegada ao equilíbrio, mas não muda a constante nem desloca a posição do equilíbrio — só muda o tempo. Temperatura, pressão, concentração e natureza dos reagentes, sim, deslocam. É o distrator favorito em cinética/equilíbrio."
+                       },
+                       {
+                                   "banca": "ORGÂNICA • NOMENCLATURA",
+                                   "titulo": "Prefixo errado = substância errada",
+                                   "texto": "Em nomenclatura orgânica, uma letra muda a cadeia: met × et, an × en × in, ol × al × oato. Localize sufixo (função), infixo (insaturação) e prefixo (nº de carbonos) antes de julgar o item — e desconfie de grupo funcional trocado por vizinho (álcool × aldeído × cetona)."
+                       },
+                       {
+                                   "banca": "LEGISLAÇÃO PE",
+                                   "titulo": "Número e ano: a pegadinha mora aí",
+                                   "texto": "A banca troca ano, número de lei, artigo ou competência. Confira LDB (9.394/1996), ECA (8.069/1990), LBI (13.146/2015), Estatuto do Servidor PE (6.123/1968) e PEE/PE (15.533/2015) na fonte — e não confunda com normas da Paraíba, excluídas desta mesclagem."
+                       },
+                       {
+                                   "banca": "CÁLCULOS • PASSO A PASSO",
+                                   "titulo": "Item de conta se julga por eliminação de absurdos",
+                                   "texto": "Em estequiometria e soluções, teste primeiro as alternativas absurdas: resultado maior que o total de reagentes, concentração negativa, rendimento acima de 100%. Se sobrar dúvida entre duas, refaça só a etapa crítica (mol → proporção → massa/concentração)."
+                       },
+                       {
+                                   "banca": "GESTÃO DE PROVA",
+                                   "titulo": "Primeira passada sem travar",
+                                   "texto": "Faça primeiro os itens seguros de Português, Leis e da Química conceitual; sinalize os de cálculo longo para depois. No Cebraspe, insistir no chute pode custar o ponto já garantido em outro bloco."
+                       }
+           ],
+       };
+       HUB_META.quimica.temasRedacao = [
+               "O ensino de Química e a formação cidadã dos estudantes",
+               "Experimentos seguros e o laboratório escolar",
+               "Química, meio ambiente e sustentabilidade",
+               "Tecnologias digitais no ensino de Química",
+               "Atualidades: energia, saúde e sociedade"
+       ];
        HUB_META.seepe.temasRedacao = [
            "Eixo 1 — Ação, reflexão e hipótese na prática e na formação docente",
            "Eixo 2 — Gestão democrática e a construção do Projeto Político-Pedagógico",
@@ -1513,9 +1596,10 @@
            if (!meta) return;
            editalData = meta.edital;
            MATERIAS = meta.materias;
-           const bSeepe = document.getElementById('hub-btn-seepe'), bVit = document.getElementById('hub-btn-vitoria');
+           const bSeepe = document.getElementById('hub-btn-seepe'), bVit = document.getElementById('hub-btn-vitoria'), bQui = document.getElementById('hub-btn-quimica');
            if (bSeepe) { bSeepe.classList.toggle('active', id === 'seepe'); bSeepe.setAttribute('aria-pressed', id === 'seepe' ? 'true' : 'false'); }
            if (bVit) { bVit.classList.toggle('active', id === 'vitoria'); bVit.setAttribute('aria-pressed', id === 'vitoria' ? 'true' : 'false'); }
+           if (bQui) { bQui.classList.toggle('active', id === 'quimica'); bQui.setAttribute('aria-pressed', id === 'quimica' ? 'true' : 'false'); }
            const setText = (eid, t) => { const el = document.getElementById(eid); if (el) el.textContent = t; };
            const setHtml = (eid, h) => { const el = document.getElementById(eid); if (el) el.innerHTML = h; };
            setText('hub-title', meta.titulo);
@@ -1866,7 +1950,7 @@
            });
            if (!accepted.length) { setFlashcardImportStatus('Nada novo importado: todos os cards já existiam neste edital.', 'error'); return; }
            destState.flashcards.push(...accepted);
-           const destLabel = destHub === 'vitoria' ? 'Professor Ciências — Vitória' : 'Professor Biologia — SEE/PE';
+           const destLabel = destHub === 'vitoria' ? 'Professor Ciências — Vitória' : (destHub === 'quimica' ? 'Professor Química — SEE/PE' : 'Professor Biologia — SEE/PE');
            const msg = `Importados ${accepted.length} flashcards para ${destLabel}. Ignorados: ${duplicates} duplicado(s), ${parsed.invalid} inválido(s). Total neste edital: ${destState.flashcards.length}.`;
            if (ta) ta.value = '';
            if (destHub === currentHubId) {
@@ -2058,7 +2142,7 @@
            });
            if (!accepted.length) { setPerguntaImportStatus('Nada novo importado: essas perguntas já estão no banco deste edital.', 'error'); return; }
            destState.perguntasRapidas.push(...accepted);
-           const destLabel = destHub === 'vitoria' ? 'Professor Ciências — Vitória' : 'Professor Biologia — SEE/PE';
+           const destLabel = destHub === 'vitoria' ? 'Professor Ciências — Vitória' : (destHub === 'quimica' ? 'Professor Química — SEE/PE' : 'Professor Biologia — SEE/PE');
            const msg = `Importadas ${accepted.length} perguntas para ${destLabel}. Ignoradas: ${duplicates} duplicada(s), ${parsed.invalid} inválida(s). Banco deste edital: ${destState.perguntasRapidas.length} perguntas.`;
            if (ta) ta.value = '';
            treinoRapido = null;
@@ -2339,7 +2423,8 @@
                'vsa_leg_cidade_educ', 'vsa_leg_lo_vsa', 'vsa_leg_pccr_vsa', 'vsa_leg_est', 'vsa_leg_fundeb', 'vsa_leg_10639', 'vsa_leg_pne', 'vsa_leg_bncc',
                'vsa_pt_funcoes', 'vsa_pt_sem', 'vsa_pt_morf', 'vsa_pt_sint', 'vsa_pt_graf',
                'vsa_red_temas', 'vsa_red_pratica'
-           ]
+           ],
+           quimica: [{fase: "Fase 1 — Base que destrava tudo"}, ["qpt_interpretacao", "Compreensão de textos: base para enunciados e discursiva."], ["qpt_tipos", "Tipos e gêneros textuais: apoio para interpretar e escrever."], ["qpt_coesao", "Coesão e tempos/modos verbais ligam interpretação e reescrita."], ["qqui_materia", "Conceito de matéria e estados: pré-requisito de soluções e ligações."], ["qqui_historia", "História da Química contextualiza leis e modelos atômicos."], ["qqui_atomico", "Modelo atômico sustenta tabela periódica e ligações."], ["qqui_tabela", "Tabela periódica: propriedades periódicas usadas em quase todo o resto."], ["qleg_ldb", "Espinha dorsal da Legislação: estrutura da educação básica."], ["qinf_google", "Google Classroom/Docs/Planilhas: ganho rápido de pontos."], ["qred_estrutura", "Estrutura da discursiva Cebraspe (30 linhas): comece cedo."], ["qred_pratica", "Hábito: 1 texto por semana, respeitando o limite de linhas."], {fase: "Fase 2 — Ligações, leis, soluções e funções"}, "qqui_ligacoes", ["qqui_leis", "Leis ponderais e mol: linguagem matemática de toda a Química."], "qqui_estequiometria", "qqui_faraday", "qqui_estados", ["qqui_solucoes", "Concentração e solubilidade: coração dos cálculos."], "qqui_coligativas", "qqui_funcoes", "qqui_equilibrio_ionico", "qqui_titulacao", {fase: "Fase 3 — Cinética, equilíbrio e orgânica"}, ["qqui_cinetica", "Velocidade e mecanismos antes de equilíbrio."], "qqui_equilibrio", "qqui_termodinamica", ["qqui_org_principios", "Nomenclatura orgânica: pré-requisito das funções."], "qqui_org_funcoes", "qqui_org_isomeria", "qqui_org_reacoes", {fase: "Fase 4 — Ensino de Química, Pedagogia e Leis"}, ["qens_curriculo_pe", "Currículo de Pernambuco de Química: documento que orienta a prova."], "qens_conhecimento", "qens_abordagens", "qens_recursos", "qens_avaliacao", ["qped_inclusao", "Educação inclusiva: fundamentos legais e papel do professor."], ["qped_curriculo_pe", "Parte introdutória do Currículo de Pernambuco (EF/EM)."], "qped_tendencias", "qped_avaliacao", "qped_curriculo", "qped_planej_concepcao", "qped_ppp", "qped_politicas_gestao", ["qleg_cf", "CF arts. 205–214: base constitucional da educação."], "qleg_eca", "qleg_lbi", "qleg_pee", "qleg_est", ["qadm_agentes", "Agentes públicos: cargo, deveres e penalidades."], "qadm_org", "qadm_poderes", "qadm_estado", "qadm_atos", "qadm_controle", "qleg_dcnef", "qleg_dcnem", "qleg_refem", "qleg_eja", "qped_tic", "qped_didatica_formacao", "qped_ensapr", "qped_relacao", "qens_bncc", ["qred_atualidades", "Atualidades para a discursiva (edital: tópicos atuais de diversas áreas)."], "qred_ensino_quimica", "qred_coesao", "qred_espelhos", "qred_revisao", {fase: "Fase 5 — Mesclagem PB (analítica/ambiental) e reforço comum"}, ["qpb_metodos", "Mesclagem SEE/PB 2025: métodos de análise como reforço."], "qpb_espectroscopia", "qpb_cromatografia", "qpb_titrimetria", "qpb_ambiental", "qpt_morfossintaxe", "qpt_sintaxe", "qpt_reescrita", "qpt_ortografia", "qpt_semantica", "qinf_office", "qinf_seg", "qinf_net", "qinf_arq", "qped_planej_participativo", "qped_planej_escolar", "qped_diversidade", "qped_integral_campo_eja_ambiental", "qped_sociedade", "qped_aspectos", "qped_etica", "qped_componentes", "qped_inter", "qped_papel"]
        };
        function renderComecar() {
            const listaEl = document.getElementById('comecar-lista');
@@ -2371,7 +2456,7 @@
            const notaEl = document.getElementById('comecar-nota');
            if (notaEl) notaEl.textContent = currentHubId === 'vitoria'
                ? 'Ordem para Vitória (Ciências EF2): BNCC e Matéria/Energia primeiro, depois Vida e Evolução, Terra e Universo e, por fim, ensino de Ciências, leis municipais e Português. Marcar feito aqui ou no checklist é o mesmo progresso.'
-               : 'Ordem para a prova do SEE/PE (Biologia EM): leitura e célula primeiro, depois o núcleo de Biologia, corpo humano e, por fim, ensino, Pedagogia e Leis — as mesclagens EF2 entram como reforço na Fase 5. Marcar feito aqui ou no checklist é o mesmo progresso.';
+               : (currentHubId === 'quimica' ? 'Ordem para SEE/PE Química: português e matéria/ligações primeiro, depois leis/cálculos/soluções, cinética/orgânica, ensino de Química e leis — analítica/ambiental da PB entram como reforço na Fase 5. Marcar feito aqui ou no checklist é o mesmo progresso.' : 'Ordem para a prova do SEE/PE (Biologia EM): leitura e célula primeiro, depois o núcleo de Biologia, corpo humano e, por fim, ensino, Pedagogia e Leis — as mesclagens EF2 entram como reforço na Fase 5. Marcar feito aqui ou no checklist é o mesmo progresso.');
            const proximo = itens.find(i => i.id && !appState.checklist[i.id]);
            const proximoId = proximo ? proximo.id : '';
            let num = 0;
@@ -2761,7 +2846,7 @@
        function bancaSimulado() {
            const v = document.getElementById('sim-banca').value;
            if (v !== 'auto') return v;
-           return currentHubId === 'seepe' ? 'cebraspe' : 'multipla';
+           return currentHubId === 'vitoria' ? 'multipla' : 'cebraspe';
        }
        function iniciarSimulado() {
            const qtdSel = document.getElementById('sim-qtd').value;
@@ -3008,11 +3093,11 @@
                    const resumoHub = s => `${Object.values(s.checklist).filter(Boolean).length} tópicos marcados, ${s.questoes.length} registros de questões, ${s.flashcards.length} flashcards`;
                    let novoRoot = null, resumoNovo = '';
                    if (bruto && typeof bruto === 'object' && bruto.hubs && bruto.hubs.seepe) {
-                       novoRoot = { activeHub: bruto.activeHub === 'vitoria' ? 'vitoria' : 'seepe', hubs: { seepe: normalizeHubState(bruto.hubs.seepe), vitoria: normalizeHubState(bruto.hubs.vitoria) } };
-                       resumoNovo = `SEE/PE: ${resumoHub(novoRoot.hubs.seepe)}\nVitória: ${resumoHub(novoRoot.hubs.vitoria)}`;
+                       novoRoot = { activeHub: (bruto.activeHub === 'vitoria' || bruto.activeHub === 'quimica') ? bruto.activeHub : 'seepe', hubs: { seepe: normalizeHubState(bruto.hubs.seepe), vitoria: normalizeHubState(bruto.hubs.vitoria), quimica: normalizeHubState(bruto.hubs.quimica) } };
+                       resumoNovo = `SEE/PE: ${resumoHub(novoRoot.hubs.seepe)}\nVitória: ${resumoHub(novoRoot.hubs.vitoria)}\nQuímica: ${resumoHub(novoRoot.hubs.quimica)}`;
                    } else if (bruto && typeof bruto === 'object' && Array.isArray(bruto.questoes) && Array.isArray(bruto.flashcards)) {
-                       novoRoot = { activeHub: 'seepe', hubs: { seepe: normalizeHubState(bruto), vitoria: rootState.hubs.vitoria } };
-                       resumoNovo = `Backup ANTIGO (só SEE/PE): ${resumoHub(novoRoot.hubs.seepe)}\nO hub de Vitória neste aparelho será MANTIDO.`;
+                       novoRoot = { activeHub: 'seepe', hubs: { seepe: normalizeHubState(bruto), vitoria: rootState.hubs.vitoria, quimica: rootState.hubs.quimica || normalizeHubState(null) } };
+                       resumoNovo = `Backup ANTIGO (só SEE/PE): ${resumoHub(novoRoot.hubs.seepe)}\nOs hubs de Vitória e Química neste aparelho serão MANTIDOS.`;
                    } else { alert("Este arquivo não é um backup do hub."); return; }
                    if (!confirm(`Importar SUBSTITUI os dados correspondentes neste aparelho.\n\nBackup: ${resumoNovo}\n\nContinuar?`)) return;
                    rootState = novoRoot;
@@ -3071,13 +3156,13 @@
        }
        function normalizeRoot(raw) {
            if (raw && typeof raw === 'object' && raw.hubs && raw.hubs.seepe) {
-               return { activeHub: raw.activeHub === 'vitoria' ? 'vitoria' : 'seepe', hubs: { seepe: normalizeHubState(raw.hubs.seepe), vitoria: normalizeHubState(raw.hubs.vitoria) } };
+               return { activeHub: (raw.activeHub === 'vitoria' || raw.activeHub === 'quimica') ? raw.activeHub : 'seepe', hubs: { seepe: normalizeHubState(raw.hubs.seepe), vitoria: normalizeHubState(raw.hubs.vitoria), quimica: normalizeHubState(raw.hubs.quimica) } };
            }
-           return { activeHub: 'seepe', hubs: { seepe: normalizeHubState(raw), vitoria: normalizeHubState(null) } };
+           return { activeHub: 'seepe', hubs: { seepe: normalizeHubState(raw), vitoria: normalizeHubState(null), quimica: normalizeHubState(null) } };
        }
        function rootHasData(root) {
            if (!root || !root.hubs) return false;
-           return ['seepe', 'vitoria'].some(k => {
+           return ['seepe', 'vitoria', 'quimica'].some(k => {
                const h = root.hubs[k] || {};
                return Object.values(h.checklist || {}).some(Boolean) || (h.questoes || []).length > 0 || (h.flashcards || []).length > 0;
            });
@@ -3232,5 +3317,5 @@
        renderErroCausas();
    </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70224373d32f2e2',t:'MTc5ODMwOTY2Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70224373d32f2e2',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
