@@ -287,6 +287,29 @@
        .pareto-row .p-bar { flex:1; height:14px; background:rgba(15,23,42,.6); border-radius:7px; overflow:hidden; }
        .pareto-row .p-bar > div { height:100%; background:linear-gradient(90deg,#EF4444,#F59E0B); border-radius:7px; }
        .pareto-row .p-val { width:40px; text-align:right; font-weight:bold; }
+       /* Caderno de Erros: texto longo nunca estoura a tela; no celular, cada erro vira um card */
+       .erros-wrap { overflow-x: auto; }
+       .erros-table td { overflow-wrap: anywhere; }
+       .erro-nota-text { white-space: pre-line; overflow-wrap: anywhere; hyphens: auto; line-height: 1.55; }
+       .erro-nota-full { display: none; }
+       .erro-nota-cell.expanded .erro-nota-preview { display: none; }
+       .erro-nota-cell.expanded .erro-nota-full { display: block; }
+       .erro-ver-mais { margin-top: 8px; }
+       .erro-topico { display: block; margin-top: 6px; color: var(--text-muted); font-size: .8rem; overflow-wrap: anywhere; }
+       @media (max-width: 768px) {
+           .erros-wrap { overflow-x: visible; }
+           .erros-table { border-spacing: 0; margin-top: 0; }
+           .erros-table thead { display: none; }
+           .erros-table, .erros-table tbody, .erros-table tr, .erros-table td { display: block; width: 100%; box-sizing: border-box; }
+           .erros-table tr { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 12px; padding: 8px 2px; }
+           .erros-table tr:hover { transform: none; }
+           .erros-table td { padding: 7px 14px; border-radius: 0 !important; border: none !important; font-size: .92rem; }
+           .erros-table td::before { content: attr(data-label); display: block; font-size: .66rem; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--text-muted); margin-bottom: 3px; }
+           .erros-table td.no-label::before { content: none; }
+           .erros-table td.erro-acoes-td { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+           .erros-table td.erro-acoes-td::before { content: none; }
+           .erros-table .erro-nota-text { font-size: .95rem; }
+       }
        .chips { display:flex; gap:8px; flex-wrap:wrap; }
        .chip { border:1px solid var(--border); background:rgba(15,23,42,.5); color:var(--text-muted); padding:8px 12px; border-radius:20px; cursor:pointer; font-size:.82rem; transition:all .2s; }
        .chip.sel { color:#fff; border-color:var(--accent); background:rgba(56,189,248,.2); }
@@ -592,8 +615,8 @@
                    <h3><i class="fas fa-chart-simple"></i> Pareto das causas</h3>
                    <div id="erros-pareto" style="margin-top:14px;"></div>
                </div>
-               <div style="overflow-x: auto;">
-                   <table>
+               <div class="erros-wrap">
+                   <table class="erros-table">
                        <thead>
                            <tr>
                                <th>Data</th>
@@ -2735,17 +2758,28 @@
            const e = appState.erros.find(x => x.id === id);
            if (e) { e.revisado = !e.revisado; saveState(); renderErros(); renderRevisao(); }
        }
+       function toggleErroNota(btn) {
+           const cell = btn.closest('.erro-nota-cell');
+           if (!cell) return;
+           const abriu = cell.classList.toggle('expanded');
+           btn.textContent = abriu ? 'Recolher' : 'Ler completo';
+       }
        function renderErros() {
            const hist = document.getElementById('erros-history');
            if (!hist) return;
            const ordenadas = [...appState.erros].sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
            hist.innerHTML = ordenadas.map(e => {
                const tp = e.topico ? topicoPorId(e.topico) : null;
-               return `<tr><td>${dataBR(esc(e.data))}</td><td>${esc(e.materia || 'Geral')}</td><td>${esc(e.causa)}</td>
-               <td>${esc(e.nota || '')}${tp ? `<br><small style="color:var(--text-muted);">${esc(tp.t.slice(0, 60))}</small>` : ''}</td>
-               <td><button class="mini-btn ${e.revisado ? 'ok' : ''}" onclick="toggleErroRevisado(${e.id})">${e.revisado ? '<i class="fas fa-check"></i> Sim' : 'Pendente'}</button></td>
-               <td><button onclick="deleteErro(${e.id})" aria-label="Excluir erro" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;"><i class="fas fa-trash"></i></button></td></tr>`;
-           }).join('') || '<tr><td colspan="6">Nenhum erro registrado ainda.</td></tr>';
+               const notaTxt = e.nota || '';
+               const longa = notaTxt.length > 280;
+               const notaHtml = longa
+                   ? `<div class="erro-nota-text erro-nota-preview">${esc(notaTxt.slice(0, 280))}…</div><div class="erro-nota-text erro-nota-full">${esc(notaTxt)}</div><button type="button" class="mini-btn erro-ver-mais" onclick="toggleErroNota(this)">Ler completo</button>`
+                   : `<div class="erro-nota-text">${esc(notaTxt)}</div>`;
+               return `<tr><td data-label="Data">${dataBR(esc(e.data))}</td><td data-label="Disciplina">${esc(e.materia || 'Geral')}</td><td data-label="Causa">${esc(e.causa)}</td>
+               <td data-label="Anotação" class="erro-nota-cell">${notaHtml}${tp ? `<span class="erro-topico">${esc(tp.t.slice(0, 60))}</span>` : ''}</td>
+               <td data-label="Revisado"><button class="mini-btn ${e.revisado ? 'ok' : ''}" onclick="toggleErroRevisado(${e.id})">${e.revisado ? '<i class="fas fa-check"></i> Sim' : 'Pendente'}</button></td>
+               <td class="no-label erro-acoes-td"><button onclick="deleteErro(${e.id})" aria-label="Excluir erro" style="background:transparent; border:none; color:var(--danger); cursor:pointer; font-size:1.1rem;"><i class="fas fa-trash"></i></button></td></tr>`;
+           }).join('') || '<tr class="erro-vazio"><td colspan="6" class="no-label">Nenhum erro registrado ainda.</td></tr>';
            const porCausa = {};
            appState.erros.forEach(e => porCausa[e.causa] = (porCausa[e.causa] || 0) + 1);
            const entradas = Object.entries(porCausa).sort((a, b) => b[1] - a[1]);
@@ -3317,5 +3351,5 @@
        renderErroCausas();
    </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70bc4e75c286cab',t:'MTc5ODQxMDYyMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70bc4e75c286cab',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
