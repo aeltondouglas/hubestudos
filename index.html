@@ -3091,10 +3091,10 @@
            m.lastBackupDay = hoje; saveSyncMeta(m);
            cloudBackupAdd('automático');
        }
-       function cloudBackupAdd(kind) {
+       function cloudBackupAdd(kind, dataStr) {
            if (!cloudReady()) return Promise.resolve();
            return cloudBackupsCol().add({
-               data: serializeRoot(), kind,
+               data: dataStr || serializeRoot(), kind,
                clientCreatedAt: new Date().toISOString(),
                createdAt: window.firebase.firestore.FieldValue.serverTimestamp()
            }).then(() => cloudBackupPrune()).catch(e => console.error(e));
@@ -3133,6 +3133,7 @@
                const b = snap.data();
                if (!b || !b.data) throw new Error('vazio');
                adoptRemoteRoot(b.data, b.clientCreatedAt || new Date().toISOString());
+               cloudReplaceOnce = true;
                return cloudPush();
            }).then(() => {
                fecharBackups();
@@ -3176,6 +3177,8 @@
                        resumoNovo = `Backup ANTIGO (só SEE/PE): ${resumoHub(novoRoot.hubs.seepe)}\nOs hubs de Vitória e Química neste aparelho serão MANTIDOS.`;
                    } else { alert("Este arquivo não é um backup do hub."); return; }
                    if (!confirm(`Importar SUBSTITUI os dados correspondentes neste aparelho.\n\nBackup: ${resumoNovo}\n\nContinuar?`)) return;
+                   if (cloudReady()) cloudBackupAdd('segurança (antes de importar backup)');
+                   cloudReplaceOnce = true;
                    rootState = novoRoot;
                    currentHubId = rootState.activeHub;
                    appState = rootState.hubs[currentHubId];
@@ -3193,6 +3196,7 @@
        const SYNC_META_KEY = 'seepe_hub_sync_meta_v1';
        let cloudAuth = null, cloudDb = null, currentUser = null, cloudPushTimer = null;
        let cloudAuthResolved = false, cloudInitialSyncUid = null, cloudStarted = false;
+       let cloudBootstrapped = false, cloudReplaceOnce = false, cloudPushInFlight = false, cloudPullInFlight = null;
        function isCloudConfigured() {
            return !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId
                && !String(FIREBASE_CONFIG.apiKey).includes('COLE_AQUI'));
@@ -3236,16 +3240,37 @@
            }
            return { activeHub: 'seepe', hubs: { seepe: normalizeHubState(raw), vitoria: normalizeHubState(null), quimica: normalizeHubState(null) } };
        }
+       function hubHasData(h) {
+           if (!h || typeof h !== 'object') return false;
+           if (Object.values(h.checklist || {}).some(Boolean)) return true;
+           if ((h.questoes || []).length || (h.flashcards || []).length || (h.perguntasRapidas || []).length
+               || (h.treinoRapidoLog || []).length || (h.erros || []).length || (h.pomodoroLog || []).length
+               || (h.redacoes || []).length || (h.simulados || []).length || (h.studyDays || []).length) return true;
+           if ((h.pomodoroCount || 0) > 0) return true;
+           if (h.topicos && typeof h.topicos === 'object' && Object.keys(h.topicos).length) return true;
+           return false;
+       }
        function rootHasData(root) {
-           if (!root || !root.hubs) return false;
-           return ['seepe', 'vitoria', 'quimica'].some(k => {
-               const h = root.hubs[k] || {};
-               return Object.values(h.checklist || {}).some(Boolean) || (h.questoes || []).length > 0 || (h.flashcards || []).length > 0;
+           if (!root || typeof root !== 'object') return false;
+           const r = normalizeRoot(root);
+           return ['seepe', 'vitoria', 'quimica'].some(k => hubHasData(r.hubs[k]));
+       }
+       function resumoProgresso(rootRaw) {
+           const r = normalizeRoot(rootRaw || rootState);
+           let marcados = 0, itens = 0;
+           ['seepe', 'vitoria', 'quimica'].forEach(k => {
+               const h = r.hubs[k] || {};
+               marcados += Object.values(h.checklist || {}).filter(Boolean).length;
+               itens += (h.questoes || []).length + (h.flashcards || []).length + (h.perguntasRapidas || []).length
+                   + (h.treinoRapidoLog || []).length + (h.erros || []).length + (h.pomodoroLog || []).length
+                   + (h.redacoes || []).length + (h.simulados || []).length + (h.studyDays || []).length;
            });
+           return marcados + ' tópico(s) marcado(s) e ' + itens + ' registro(s)';
        }
        function parseRootStr(str) { try { return JSON.parse(str); } catch (e) { return null; } }
        function adoptRemoteRoot(remoteStr, remoteTime) {
            const parsed = parseRootStr(remoteStr); if (!parsed) return;
+           cloudReplaceOnce = false; cloudBootstrapped = true;
            const keepHub = currentHubId; // a aba aberta neste aparelho não troca sozinha
            rootState = normalizeRoot(parsed);
            rootState.activeHub = keepHub; currentHubId = keepHub;
@@ -3256,76 +3281,158 @@
            setCloudStatus('Nuvem: sincronizado às ' + horaSync(remoteTime), 'synced');
        }
        function scheduleCloudPush() {
-           if (!cloudReady()) return;
+           if (!cloudReady() || !cloudBootstrapped) return;
            clearTimeout(cloudPushTimer);
            cloudPushTimer = setTimeout(cloudPush, 1000);
        }
        function cloudPush() {
-           if (!cloudReady()) return Promise.resolve();
+           if (!cloudReady()) return Promise.resolve(false);
+           if (!cloudBootstrapped) { setCloudStatus('Nuvem: aguardando a conclusão da sincronização deste aparelho…'); return Promise.resolve(false); }
+           if (!rootHasData(rootState)) { setCloudStatus('Nuvem: envio bloqueado — progresso vazio não sobrescreve a nuvem'); return Promise.resolve(false); }
+           if (cloudPushInFlight) return Promise.resolve(false);
+           cloudPushInFlight = true;
            const payload = serializeRoot();
-           const clientTime = new Date().toISOString();
+           const localHash = hashStr(payload);
            setCloudStatus('Nuvem: sincronizando…');
-           return cloudDoc().set({
-               data: payload, clientUpdatedAt: clientTime, formatVersion: 1,
-               updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
-           }).then(() => {
-               const m = loadSyncMeta(); m.lastSyncAt = clientTime; m.remoteHash = hashStr(payload);
-               if (hashStr(serializeRoot()) === m.remoteHash) m.dirtyAt = null;
-               saveSyncMeta(m);
-               setCloudStatus('Nuvem: sincronizado às ' + horaSync(clientTime), 'synced');
-               cloudBackupAuto(); // 1 cópia de segurança por dia na subcoleção backups (máx. 10)
+           return cloudDoc().get().then(snap => {
+               const meta = loadSyncMeta();
+               let remoteStr = '', remoteTime = '';
+               if (snap.exists) {
+                   const dados = snap.data() || {};
+                   remoteStr = dados.data || '';
+                   remoteTime = dados.clientUpdatedAt || '';
+                   if (!remoteTime && dados.updatedAt && typeof dados.updatedAt.toDate === 'function') {
+                       try { remoteTime = dados.updatedAt.toDate().toISOString(); } catch (e) {}
+                   }
+               }
+               if (remoteStr && hashStr(remoteStr) === localHash) return { same: true, remoteTime: remoteTime };
+               if (remoteStr && !cloudReplaceOnce && rootHasData(parseRootStr(remoteStr))) {
+                   const remotoMudouDepois = !meta.lastSyncAt || (remoteTime && remoteTime > meta.lastSyncAt);
+                   if (remotoMudouDepois) {
+                       // A nuvem tem uma versão mais nova do que este aparelho conhece: confrontar antes de enviar.
+                       cloudPushInFlight = false;
+                       setCloudStatus('Nuvem: versão mais nova encontrada na nuvem — confrontando antes de enviar…');
+                       return cloudPull({ initial: false }).then(() => false);
+                   }
+               }
+               cloudReplaceOnce = false;
+               const clientTime = new Date().toISOString();
+               return cloudDoc().set({
+                   data: payload, clientUpdatedAt: clientTime, formatVersion: 1,
+                   updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+               }).then(() => ({ ok: true, clientTime: clientTime }));
+           }).then(result => {
+               cloudPushInFlight = false;
+               if (!result) return false;
+               const m = loadSyncMeta();
+               if (result.same) {
+                   m.lastSyncAt = result.remoteTime || m.lastSyncAt; m.remoteHash = localHash;
+                   if (hashStr(serializeRoot()) === m.remoteHash) m.dirtyAt = null; else scheduleCloudPush();
+                   saveSyncMeta(m);
+                   setCloudStatus(m.lastSyncAt ? ('Nuvem: sincronizado às ' + horaSync(m.lastSyncAt)) : 'Nuvem: sincronizado', 'synced');
+                   return true;
+               }
+               if (result.ok) {
+                   m.lastSyncAt = result.clientTime; m.remoteHash = localHash;
+                   if (hashStr(serializeRoot()) === m.remoteHash) m.dirtyAt = null; else scheduleCloudPush();
+                   saveSyncMeta(m);
+                   setCloudStatus('Nuvem: sincronizado às ' + horaSync(result.clientTime), 'synced');
+                   cloudBackupAuto(); // 1 cópia de segurança por dia na subcoleção backups (máx. 10)
+                   return true;
+               }
+               return false;
            }).catch(e => {
+               cloudPushInFlight = false;
                console.error(e);
                setCloudStatus('Nuvem: erro ao sincronizar (tentarei no próximo salvamento)', 'error');
+               return false;
            });
        }
        function cloudPull(opcoes) {
-           if (!cloudReady()) return Promise.resolve();
+           if (!cloudReady()) return Promise.resolve(false);
+           if (cloudPullInFlight) return cloudPullInFlight;
            const initial = !!(opcoes && opcoes.initial);
-           return cloudDoc().get().then(snap => {
+           cloudPullInFlight = cloudDoc().get().then(snap => {
                const meta = loadSyncMeta();
-               if (!snap.exists) { cloudPush(); return; }
+               const concluir = () => { cloudBootstrapped = true; };
+               const usarNuvem = () => { concluir(); adoptRemoteRoot(remoteStr, remoteTime); return true; };
+               const enviarLocalSubstituindo = () => {
+                   concluir();
+                   const m2 = loadSyncMeta(); m2.lastSyncAt = remoteTime || m2.lastSyncAt; saveSyncMeta(m2);
+                   cloudReplaceOnce = true;
+                   return cloudBackupAdd('segurança (cópia da nuvem antes de substituir)', remoteStr).then(() => cloudPush());
+               };
+               if (!snap.exists) {
+                   concluir();
+                   if (rootHasData(rootState)) return cloudPush();
+                   setCloudStatus('Nuvem: conectado — nenhum progresso na nuvem ainda');
+                   return false;
+               }
                const dados = snap.data() || {};
                const remoteStr = dados.data || '';
                let remoteTime = dados.clientUpdatedAt || '';
                if (!remoteTime && dados.updatedAt && typeof dados.updatedAt.toDate === 'function') {
                    try { remoteTime = dados.updatedAt.toDate().toISOString(); } catch (e) {}
                }
-               if (!remoteStr) { cloudPush(); return; }
+               if (!remoteStr) {
+                   concluir();
+                   if (rootHasData(rootState)) return cloudPush();
+                   setCloudStatus('Nuvem: conectado — nenhum progresso na nuvem ainda');
+                   return false;
+               }
                if (hashStr(remoteStr) === hashStr(serializeRoot())) {
+                   concluir();
                    meta.lastSyncAt = remoteTime || meta.lastSyncAt; meta.remoteHash = hashStr(remoteStr);
                    if (hashStr(serializeRoot()) === meta.remoteHash) meta.dirtyAt = null;
                    saveSyncMeta(meta);
                    setCloudStatus(meta.lastSyncAt ? ('Nuvem: sincronizado às ' + horaSync(meta.lastSyncAt)) : 'Nuvem: sincronizado', 'synced');
-                   return;
+                   return true;
                }
+               const remoto = parseRootStr(remoteStr);
+               const localTem = rootHasData(rootState), remotoTem = rootHasData(remoto);
                const localDirty = !!(meta.dirtyAt && (!meta.lastSyncAt || meta.dirtyAt > meta.lastSyncAt));
                const remoteChanged = !meta.lastSyncAt || (remoteTime && remoteTime > meta.lastSyncAt);
+               const txtConflito = 'Neste aparelho: ' + resumoProgresso(rootState) + '.\nNa nuvem: ' + resumoProgresso(remoto) + '.\n\nOK = usar a versão da NUVEM\nCancelar = enviar a versão DESTE aparelho (a versão atual da nuvem será guardada em backup antes)';
                if (initial && !meta.lastSyncAt) {
-                   const remoto = parseRootStr(remoteStr);
-                   const localTem = rootHasData(rootState), remotoTem = rootHasData(remoto);
                    if (localTem && remotoTem) {
-                       if (confirm('Encontrei progresso diferente neste aparelho e progresso salvo na nuvem.\n\nOK = usar a versão da NUVEM\nCancelar = enviar a versão DESTE aparelho')) adoptRemoteRoot(remoteStr, remoteTime);
-                       else cloudPush();
-                   } else if (remotoTem) adoptRemoteRoot(remoteStr, remoteTime);
-                   else cloudPush();
-                   return;
+                       if (confirm('Encontrei progresso diferente neste aparelho e na nuvem.\n\n' + txtConflito)) return usarNuvem();
+                       return enviarLocalSubstituindo();
+                   }
+                   if (remotoTem) return usarNuvem();
+                   concluir();
+                   if (localTem) return cloudPush();
+                   setCloudStatus('Nuvem: conectado — nenhum progresso na nuvem ainda');
+                   return false;
                }
-               if (remoteChanged && !localDirty) { adoptRemoteRoot(remoteStr, remoteTime); return; }
-               if (localDirty && !remoteChanged) { cloudPush(); return; }
-               if (localDirty && remoteChanged) {
-                   if (confirm('A nuvem e este aparelho foram alterados desde a última sincronização.\n\nOK = usar a versão da NUVEM\nCancelar = enviar a versão DESTE aparelho')) adoptRemoteRoot(remoteStr, remoteTime);
-                   else cloudPush();
+               // Proteções estruturais (valem também fora da primeira sincronização):
+               if (remotoTem && !localTem) return usarNuvem();
+               if (!remotoTem && localTem) {
+                   concluir();
+                   setCloudStatus('Nuvem: versão vazia detectada — mantendo e reenviando o progresso deste aparelho');
+                   return cloudPush();
                }
+               if (!remotoTem && !localTem) {
+                   concluir();
+                   setCloudStatus('Nuvem: conectado — nenhum progresso na nuvem ainda');
+                   return false;
+               }
+               if (remoteChanged && !localDirty) return usarNuvem();
+               if (localDirty && !remoteChanged) { concluir(); return cloudPush(); }
+               if (confirm('A nuvem e este aparelho têm progressos diferentes.\n\n' + txtConflito)) return usarNuvem();
+               return enviarLocalSubstituindo();
            }).catch(e => {
                console.error(e);
+               cloudBootstrapped = false;
                setCloudStatus('Nuvem: erro ao sincronizar (verifique sua internet)', 'error');
-           });
+               return false;
+           }).then(result => { cloudPullInFlight = null; return result; });
+           return cloudPullInFlight;
        }
        function cloudSyncNow() {
            if (!isCloudConfigured()) return alert('Nuvem ainda não configurada.\n\nNo arquivo do hub, preencha a constante FIREBASE_CONFIG com os dados do seu projeto Firebase (passo a passo no comentário logo acima dela).');
            if (!window.firebase) return alert('A nuvem não carregou (sem internet?). Seu progresso continua salvo neste aparelho.');
            if (!currentUser) return cloudLoginToggle();
+           if (!cloudBootstrapped) return cloudPull({ initial: true });
            const m = loadSyncMeta();
            if (m.dirtyAt && (!m.lastSyncAt || m.dirtyAt > m.lastSyncAt)) cloudPush();
            else cloudPull({ initial: false });
@@ -3364,8 +3471,10 @@
                if (user) {
                    showLoginGate(false); updateCloudUI();
                    if (cloudInitialSyncUid !== user.uid) { cloudInitialSyncUid = user.uid; cloudPull({ initial: true }); }
+                   else if (!cloudBootstrapped) { cloudPull({ initial: true }); }
                    else { const m = loadSyncMeta(); if (m.dirtyAt && (!m.lastSyncAt || m.dirtyAt > m.lastSyncAt)) scheduleCloudPush(); }
                } else {
+                   cloudBootstrapped = false; cloudReplaceOnce = false;
                    showLoginGate(true); updateCloudUI();
                }
            });
@@ -3393,5 +3502,5 @@
        renderErroCausas();
    </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a70be4817b3216e9',t:'MTc5ODQxMTkxNA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a70be4817b3216e9',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7116eddbecc19aa',t:'MTc5ODQ3MDAxMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7116eddbecc19aa',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
