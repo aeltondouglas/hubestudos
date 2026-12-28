@@ -386,11 +386,11 @@
            th, td { padding: 10px 8px; }
        }
        @media (min-width: 769px) and (max-height: 920px) {
-           .logo { padding: 16px 20px; }
-           .nav-menu { padding: 8px 0; }
-           .nav-item { padding: 10px 20px; }
-           .data-controls { padding: 10px 15px; gap: 6px; }
-           .btn-backup { padding: 6px 8px; }
+           .logo { padding: 18px 20px; }
+           .nav-menu { padding: 10px 0; }
+           .nav-item { padding: 11px 20px; }
+           .data-controls { padding: 12px 15px; gap: 8px; }
+           .btn-backup { padding: 7px 8px; }
        }
        @media (min-width: 769px) and (max-height: 760px) {
            .logo { padding: 13px 20px; font-size: 1.1rem; }
@@ -451,7 +451,6 @@
            <button class="btn-backup" id="cloud-sync-btn" onclick="cloudSyncNow()"><i class="fas fa-sync-alt"></i> Sincronizar agora</button>
            <button class="btn-backup" id="cloud-backups-btn" onclick="abrirBackups()"><i class="fas fa-clock-rotate-left"></i> Backups na nuvem</button>
            <div class="cloud-status" id="cloud-status">Nuvem: só neste aparelho</div>
-           <button class="btn-backup" id="som-btn" onclick="alternarSons()" aria-pressed="true"><i class="fas fa-volume-high"></i> Sons: ligados</button>
            <button class="btn-backup" onclick="exportData()"><i class="fas fa-download"></i> Exportar Backup</button>
            <button class="btn-backup" onclick="document.getElementById('importFile').click()"><i class="fas fa-upload"></i> Importar Backup</button>
            <input type="file" id="importFile" style="display:none" accept=".json" onchange="importFileHandler(event)">
@@ -1034,17 +1033,14 @@
               }
             }
           E em Authentication > Configurações > Domínios autorizados, adicione
-          o domínio do seu GitHub Pages (ex.: seu-usuario.github.io).
-          IMPORTANTE (repositório público): NÃO cole os valores reais aqui se este
-          arquivo for versionado. No deploy oficial, a config real é injetada pelo
-          GitHub Actions a partir do secret FIREBASE_CONFIG_JSON (veja o README). */
+          o domínio do GitHub Pages: aeltondouglas.github.io */
        const FIREBASE_CONFIG = {
-           apiKey: "COLE_AQUI_SUA_API_KEY",
-           authDomain: "COLE_AQUI_SEU_PROJETO.firebaseapp.com",
-           projectId: "COLE_AQUI_SEU_PROJETO_ID",
-           storageBucket: "COLE_AQUI_SEU_PROJETO.firebasestorage.app",
-           messagingSenderId: "COLE_AQUI_SEU_MESSAGING_SENDER_ID",
-           appId: "COLE_AQUI_SEU_APP_ID"
+           apiKey: "AIzaSyBwS2Me_xUyN5bX1ROOAqTWKnZlCMLzsC8",
+           authDomain: "hubdestudos.firebaseapp.com",
+           projectId: "hubdestudos",
+           storageBucket: "hubdestudos.firebasestorage.app",
+           messagingSenderId: "737853423014",
+           appId: "1:737853423014:web:88ddf11667f2cbae45a367"
        };
        const hojeLocal = () => new Date().toLocaleDateString('en-CA'); // AAAA-MM-DD no fuso do aparelho (não em UTC)
        const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1129,65 +1125,12 @@
            markCloudDirty(); // agenda envio automático para a nuvem (se estiver logado)
        }
        function loadState() { return appState; }
-       // ===== Sons de feedback (Web Audio — sem arquivos externos, funciona offline) =====
-       const SONS_KEY = 'mesa_sons_v1';
-       let sonsLigados = true;
-       try { sonsLigados = localStorage.getItem(SONS_KEY) !== '0'; } catch (e) {}
-       let somCtx = null;
-       function somCtxAudio() {
-           try {
-               if (!somCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; somCtx = new AC(); }
-               if (somCtx.state === 'suspended') somCtx.resume();
-               return somCtx;
-           } catch (e) { return null; }
-       }
-       function somTom(freq, atraso, dur, tipo, vol, freqFim) {
-           if (!sonsLigados) return;
-           const ctx = somCtxAudio(); if (!ctx) return;
-           try {
-               const t0 = ctx.currentTime + (atraso || 0);
-               const osc = ctx.createOscillator(), gan = ctx.createGain();
-               osc.type = tipo || 'sine';
-               osc.frequency.setValueAtTime(freq, t0);
-               if (freqFim) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqFim), t0 + dur);
-               gan.gain.setValueAtTime(0.0001, t0);
-               gan.gain.exponentialRampToValueAtTime(vol || 0.1, t0 + 0.012);
-               gan.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-               osc.connect(gan); gan.connect(ctx.destination);
-               osc.start(t0); osc.stop(t0 + dur + 0.03);
-           } catch (e) {}
-       }
-       function somVibrar(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
-       function somSalvar() { somTom(659, 0, 0.09, 'sine', 0.09); somTom(880, 0.07, 0.15, 'sine', 0.09); }
-       function somClique() { somTom(540, 0, 0.05, 'triangle', 0.055); }
-       function somVirar() { somTom(320, 0, 0.14, 'sine', 0.07, 720); }
-       function somAcerto() { somTom(523, 0, 0.09, 'sine', 0.1); somTom(659, 0.07, 0.09, 'sine', 0.1); somTom(784, 0.14, 0.16, 'sine', 0.1); somVibrar(25); }
-       function somErro() { somTom(240, 0, 0.18, 'triangle', 0.11, 150); somVibrar([30, 40, 30]); }
-       function somConcluir() { [523, 659, 784, 1047].forEach((f, i) => somTom(f, i * 0.09, 0.2, 'sine', 0.1)); somVibrar([40, 60, 40, 60, 80]); }
-       function somIniciar() { somTom(392, 0, 0.08, 'sine', 0.09); somTom(587, 0.08, 0.12, 'sine', 0.09); }
-       function somPausar() { somTom(587, 0, 0.08, 'sine', 0.08); somTom(392, 0.08, 0.12, 'sine', 0.08); }
-       function somApagar() { somTom(320, 0, 0.13, 'triangle', 0.08, 170); }
-       function atualizarBotaoSom() {
-           const b = document.getElementById('som-btn'); if (!b) return;
-           b.innerHTML = sonsLigados ? '<i class="fas fa-volume-high"></i> Sons: ligados' : '<i class="fas fa-volume-xmark"></i> Sons: desligados';
-           b.setAttribute('aria-pressed', sonsLigados ? 'true' : 'false');
-       }
-       function alternarSons() {
-           sonsLigados = !sonsLigados;
-           try { localStorage.setItem(SONS_KEY, sonsLigados ? '1' : '0'); } catch (e) {}
-           atualizarBotaoSom();
-           if (sonsLigados) { somSalvar(); somVibrar(25); }
-       }
        // marcarHoje = true só quando houve estudo de verdade (não ao abrir a página)
-       function saveState(showNotification = true, marcarHoje = false, somTipo = 'salvar') {
+       function saveState(showNotification = true, marcarHoje = false) {
            if (marcarHoje) registerStudyDay();
            persistRoot();
            updateDashboard();
            if(showNotification) showToast();
-           if (somTipo === 'concluir') somConcluir();
-           else if (somTipo === 'apagar') somApagar();
-           else if (somTipo === 'salvar' && (showNotification || marcarHoje)) somSalvar();
-           else if (somTipo === 'clique') somClique();
        }
        function showToast() {
            const toast = document.getElementById("toast");
@@ -1870,7 +1813,7 @@
            else taskDiv.classList.remove('completed');
            const s = editalData.findIndex(x => x.topics.some(t => t.id === id));
            document.getElementById('cnt_' + s).textContent = `${editalData[s].topics.filter(t => appState.checklist[t.id]).length}/${editalData[s].topics.length}`;
-           saveState(true, checkbox.checked, checkbox.checked ? 'salvar' : 'clique');
+           saveState(true, checkbox.checked);
        }
        // QUESTÕES & TRACKER
        function addQuestionLog() {
@@ -1898,7 +1841,7 @@
        }
        function deleteQuestionLog(id) {
            appState.questoes = appState.questoes.filter(q => q.id !== id);
-           saveState(true, false, 'apagar');
+           saveState();
            renderQuestions();
        }
        function renderQuestions() {
@@ -1934,7 +1877,7 @@
        function deleteFlashcard(id, event) {
            event.stopPropagation();
            appState.flashcards = appState.flashcards.filter(f => f.id !== id);
-           saveState(true, false, 'apagar');
+           saveState();
            renderFlashcards();
        }
        function renderFlashcards() {
@@ -1948,7 +1891,7 @@
                const tpLabel = tp ? tp.t : String(fc.temaImportado || '');
                const div = document.createElement('div');
                div.className = 'flashcard';
-               div.onclick = function() { this.classList.toggle('flipped'); somVirar(); };
+               div.onclick = function() { this.classList.toggle('flipped'); };
                div.innerHTML = `
                    <div class="flashcard-inner">
                        <div class="flashcard-front">
@@ -2416,7 +2359,6 @@
                filtro: { dificuldade: dif, topico }
            };
            renderTreinoRapido();
-           somIniciar();
        }
        function renderTreinoRapido() {
            const sessionEl = document.getElementById('pr-session');
@@ -2452,7 +2394,7 @@
            const q = treinoRapido.seq[treinoRapido.idx];
            treinoRapido.escolha = letra;
            treinoRapido.respondida = true;
-           if (letra === q.correta) { treinoRapido.acertos++; somAcerto(); } else somErro();
+           if (letra === q.correta) treinoRapido.acertos++;
            renderTreinoRapido();
        }
        function proximaPerguntaRapida() {
@@ -2461,7 +2403,6 @@
                treinoRapido.idx++;
                treinoRapido.escolha = '';
                treinoRapido.respondida = false;
-               somClique();
                renderTreinoRapido();
            } else {
                finalizarTreinoRapido();
@@ -2480,7 +2421,7 @@
            });
            const resumo = `<div class="pr-result" style="margin-top:16px;"><h4 style="color:var(--text-main);margin:0 0 8px;">Treino concluído!</h4><p class="nota">Acertos: <b>${acertos}/${total} (${pct}%)</b> • Tempo: ${segundos}s</p><div class="pr-actions"><button class="btn btn-primary" onclick="startTreinoRapido()"><i class="fas fa-redo"></i> Treinar de novo</button><button class="btn" style="background: var(--bg-base); color: var(--text-main); border: 1px solid var(--border);" onclick="encerrarTreinoRapido()">Encerrar</button></div></div>`;
            treinoRapido = null;
-           saveState(false, true, 'concluir');
+           saveState(false, true);
            renderPerguntasRapidas();
            const sessionEl = document.getElementById('pr-session');
            if (sessionEl) sessionEl.innerHTML = resumo;
@@ -2642,7 +2583,7 @@
        function toggleTopicoRoteiro(id) {
            if (!appState.checklist || typeof appState.checklist !== 'object') appState.checklist = {};
            appState.checklist[id] = !appState.checklist[id];
-           saveState(false, true, appState.checklist[id] ? 'salvar' : 'clique');
+           saveState(false, true);
            renderChecklist();
            renderComecar();
            if (typeof renderRevisao === 'function') renderRevisao();
@@ -2677,8 +2618,7 @@
        }
        function startTimer() {
            if (isRunning) return;
-           if (timeLeft <= 0) resetTimer(true);
-           somIniciar();
+           if (timeLeft <= 0) resetTimer();
            isRunning = true;
            const fim = Date.now() + timeLeft * 1000; // usa o relógio: não atrasa com a aba em segundo plano
            document.getElementById('time-display').classList.add('running');
@@ -2686,35 +2626,31 @@
                timeLeft = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
                updateTimerDisplay();
                if (timeLeft === 0) {
-                   pauseTimer(true);
+                   pauseTimer();
                    if(document.getElementById('timer-mode').textContent === "Tempo de Foco") {
                        appState.pomodoroCount = (appState.pomodoroCount || 0) + 1;
                        const selT = document.getElementById('pomodoro-topico');
                        appState.pomodoroLog.push({ id: Date.now(), data: hojeLocal(), minutos: 25, topico: selT ? selT.value : '' });
                        renderPomodoroLog();
-                       saveState(true, true, 'concluir');
+                       saveState(true, true);
                    }
                    alert("Ciclo Concluído!");
                }
            }, 1000);
        }
-       function pauseTimer(silencioso) {
-           const estavaRodando = isRunning;
+       function pauseTimer() {
            isRunning = false;
            document.getElementById('time-display').classList.remove('running');
            clearInterval(timerInterval);
-           if (estavaRodando && !silencioso) somPausar();
        }
-       function resetTimer(silencioso) {
-           pauseTimer(true);
+       function resetTimer() {
+           pauseTimer();
            const mode = document.getElementById('timer-mode').textContent;
            timeLeft = mode === "Tempo de Foco" ? 25 * 60 : 5 * 60;
            updateTimerDisplay();
-           if (!silencioso) somClique();
        }
        function setMode(mins) {
-           pauseTimer(true);
-           somClique();
+           pauseTimer();
            timeLeft = mins * 60;
            document.getElementById('timer-mode').textContent = mins === 25 ? "Tempo de Foco" : "Pausa Curta";
            const timerElement = document.getElementById('time-display');
@@ -2806,7 +2742,6 @@
            if (!itens.length) return alert('Nada pendente hoje por aqui. Quando houver flashcards vencidos ou tópicos com 14+ dias sem revisão, eles aparecem nesta fila.');
            revSessao = { itens, idx: 0, inicio: Date.now(), virado: false };
            document.getElementById('rev-sessao-card').style.display = 'block';
-           somIniciar();
            revTimer = setInterval(revTick, 1000);
            revRenderItem();
            document.getElementById('rev-sessao-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2843,18 +2778,16 @@
                       <button class="mini-btn danger" onclick="encerrarRevisao(false)">Encerrar</button>`;
            }
        }
-       function revVirar() { revSessao.virado = true; somVirar(); revRenderItem(); }
+       function revVirar() { revSessao.virado = true; revRenderItem(); }
        function revResponder(ok) {
            const item = revSessao.itens[revSessao.idx];
            const f = appState.flashcards.find(x => x.id === item.ref);
            if (f) srsGrade(f, ok);
-           if (revSessao.idx + 1 < revSessao.itens.length) { if (ok) somAcerto(); else somErro(); }
            revProximo();
        }
        function revTopicoRevisado() {
            const item = revSessao.itens[revSessao.idx];
            topicoState(item.ref).lastReview = hojeLocal();
-           if (revSessao.idx + 1 < revSessao.itens.length) somAcerto();
            revProximo();
        }
        function revProximo() {
@@ -2870,7 +2803,7 @@
            const total = s.itens.length;
            document.getElementById('rev-sessao-card').style.display = 'none';
            revSessao = null;
-           saveState(true, true, completa ? 'concluir' : 'salvar');
+           saveState(true, true);
            renderRevisao(); renderFlashcards(); renderChecklist();
            if (completa) setTimeout(() => alert(`Sessão concluída: ${total} itens revisados em ~${minutos} min. A agenda dos cards foi atualizada (erros voltam amanhã; acertos espaçam).`), 200);
        }
@@ -2894,7 +2827,7 @@
            saveState(true, true);
            renderErros(); renderRevisao();
        }
-       function deleteErro(id) { appState.erros = appState.erros.filter(e => e.id !== id); saveState(true, false, 'apagar'); renderErros(); renderRevisao(); }
+       function deleteErro(id) { appState.erros = appState.erros.filter(e => e.id !== id); saveState(); renderErros(); renderRevisao(); }
        function toggleErroRevisado(id) {
            const e = appState.erros.find(x => x.id === id);
            if (e) { e.revisado = !e.revisado; saveState(); renderErros(); renderRevisao(); }
@@ -2974,7 +2907,6 @@
            fecharTopico();
            renderChecklist();
            showToast();
-           somSalvar();
        }
        function pomodoroParaTopico(id) {
            const sel = document.getElementById('pomodoro-topico');
@@ -3045,7 +2977,6 @@
                if (el) el.textContent = `${Math.floor(sim.rest / 60)}:${String(sim.rest % 60).padStart(2, '0')}`;
            }, 1000);
            simRenderItem();
-           somIniciar();
        }
        function simRenderItem() {
            if (!sim) return;
@@ -3060,14 +2991,13 @@
                   <button class="mini-btn" onclick="simMarcar('b')">Em branco</button>
                   <button class="mini-btn danger" onclick="finalizarSimulado(false)">Encerrar agora</button>`;
        }
-       function simVirar() { sim.virado = true; somVirar(); simRenderItem(); }
+       function simVirar() { sim.virado = true; simRenderItem(); }
        function simMarcar(tipo) {
            if (!sim) return;
            const f = sim.deck[sim.idx];
-           const ultimoItem = sim.idx + 1 >= sim.deck.length;
-           if (tipo === 'a') { sim.acertos++; srsGrade(f, true); if (!ultimoItem) somAcerto(); }
-           else if (tipo === 'e') { sim.errosN++; srsGrade(f, false); if (!ultimoItem) somErro(); }
-           else { sim.branco++; if (!ultimoItem) somClique(); }
+           if (tipo === 'a') { sim.acertos++; srsGrade(f, true); }
+           else if (tipo === 'e') { sim.errosN++; srsGrade(f, false); }
+           else sim.branco++;
            sim.idx++; sim.virado = false;
            if (sim.idx >= sim.deck.length) finalizarSimulado(false);
            else simRenderItem();
@@ -3096,14 +3026,14 @@
            document.getElementById('sim-result-card').style.display = 'block';
            document.getElementById('sim-result').innerHTML = `${porTempo ? '<p style="color:#FCD34D;">Tempo esgotado — a prova foi encerrada automaticamente.</p>' : ''}<p>${resultadoTxt}</p><p class="nota">Duração: ~${minutos} min • Os cards voltaram para a agenda de revisão e o resultado entrou no histórico e no gráfico do painel.</p>`;
            sim = null;
-           saveState(true, true, 'concluir');
+           saveState(true, true);
            renderSimulados(); renderQuestions(); renderRevisao(); renderFlashcards();
        }
        function fecharResultadoSimulado() {
            document.getElementById('sim-result-card').style.display = 'none';
            document.getElementById('sim-config-card').style.display = 'block';
        }
-       function deleteSimulado(id) { appState.simulados = appState.simulados.filter(s => s.id !== id); saveState(true, false, 'apagar'); renderSimulados(); }
+       function deleteSimulado(id) { appState.simulados = appState.simulados.filter(s => s.id !== id); saveState(); renderSimulados(); }
        function renderSimulados() {
            const hist = document.getElementById('sim-history');
            if (!hist) return;
@@ -3120,8 +3050,8 @@
        const redFmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
        function redIniciarPausar() {
            const btn = document.getElementById('red-btn-timer');
-           if (redT.running) { clearInterval(redT.id); redT.running = false; btn.innerHTML = '<i class="fas fa-play"></i> Retomar'; somPausar(); return; }
-           redT.running = true; btn.innerHTML = '<i class="fas fa-pause"></i> Pausar'; somIniciar();
+           if (redT.running) { clearInterval(redT.id); redT.running = false; btn.innerHTML = '<i class="fas fa-play"></i> Retomar'; return; }
+           redT.running = true; btn.innerHTML = '<i class="fas fa-pause"></i> Pausar';
            redT.id = setInterval(() => {
                redT.elapsed++;
                const meta = (parseInt(document.getElementById('red-meta').value) || 45) * 60;
@@ -3129,11 +3059,10 @@
                if (redT.elapsed === meta) { redIniciarPausar(); alert('Tempo da meta atingido. Relia e finalize sua redação.'); }
            }, 1000);
        }
-       function redResetar(silencioso) {
+       function redResetar() {
            clearInterval(redT.id); redT.running = false; redT.elapsed = 0;
            document.getElementById('red-timer').textContent = '00:00';
            document.getElementById('red-btn-timer').innerHTML = '<i class="fas fa-play"></i> Iniciar';
-           if (!silencioso) somClique();
        }
        function redContar() {
            const v = document.getElementById('red-texto').value;
@@ -3157,7 +3086,7 @@
            if (!tema || !texto) return alert('Preencha o tema e escreva a redação antes de salvar.');
            appState.redacoes.push({ id: Date.now(), data: hojeLocal(), tema, texto, minutos: Math.round(redT.elapsed / 60) });
            document.getElementById('red-texto').value = '';
-           redContar(); redResetar(true);
+           redContar(); redResetar();
            saveState(true, true);
            renderRedacoes();
        }
@@ -3168,7 +3097,7 @@
            redContar();
            window.scrollTo({ top: 0, behavior: 'smooth' });
        }
-       function excluirRedacao(id) { appState.redacoes = appState.redacoes.filter(r => r.id !== id); saveState(true, false, 'apagar'); renderRedacoes(); }
+       function excluirRedacao(id) { appState.redacoes = appState.redacoes.filter(r => r.id !== id); saveState(); renderRedacoes(); }
        function renderRedacoes() {
            const sel = document.getElementById('red-tema-sel');
            if (!sel) return;
@@ -3240,13 +3169,12 @@
                return cloudPush();
            }).then(() => {
                fecharBackups();
-               somConcluir();
                alert('Backup restaurado e sincronizado.');
            }).catch(e => { console.error(e); alert('Não consegui restaurar este backup.'); });
        }
        function criarBackupManual() {
            if (!cloudReady()) return;
-           cloudBackupAdd('manual').then(() => { somSalvar(); listarBackups(); });
+           cloudBackupAdd('manual').then(() => listarBackups());
        }
        // --- PWA: instalação e offline básico ---
        function registerSW() {
@@ -3262,7 +3190,6 @@
            const a = document.createElement('a');
            a.href = url; a.download = `hub_multi_backup_${hojeLocal()}.json`;
            document.body.appendChild(a); a.click(); a.remove();
-           somSalvar();
            setTimeout(() => URL.revokeObjectURL(url), 1000);
        }
        function importFileHandler(event) {
@@ -3289,7 +3216,6 @@
                    appState = rootState.hubs[currentHubId];
                    persistRoot();
                    applyHubUI(currentHubId);
-                   somConcluir();
                    alert("Backup carregado com sucesso!");
                } catch(err) { alert("Erro ao ler o arquivo."); }
            };
@@ -3606,8 +3532,7 @@
        const erroDataInit = document.getElementById('erro-data');
        if (erroDataInit) { erroDataInit.value = todayString; erroDataInit.setAttribute('max', todayString); }
        renderErroCausas();
-       atualizarBotaoSom();
    </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fccb8a8e9ff4be',t:'MTc5ODI1MzYwNQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fccb8a8e9ff4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a7117ac9fd14f4be',t:'MTc5ODQ3MDQ5OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a7117ac9fd14f4be',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
