@@ -143,9 +143,9 @@ hubestudos/
 - [x] Flashcards com importação e repetição espaçada; Perguntas Rápidas A–E;
 - [x] Roteiro "Por onde começar", Caderno de Erros, Central de Revisão e simulado cronometrado;
 - [x] Interface completa para celular e desktop; PWA instalável;
-- [ ] APK instalável via TWA (mesmo app publicado, atualizado sozinho) para compartilhar com quem estuda junto;
-- [ ] Novos concursos/editais como hubs adicionais, mantendo o progresso dos atuais.
+- [ ] APK instalável via TWA (mesmo app publicado, atualizado sozinho) para compartilhar com quem estuda junto; (trabalhando nisso)
+- [ ] Novos concursos/editais como hubs adicionais, mantendo o progresso dos atuais. (trabalhando nisso)
 
 ---
 
-Feito para estudar melhor, com menos energia gasta procurando onde parei. Bons estudos! 🧬
+Feito para estudar melhor, com menos energia gasta procurando onde parei. Projeto pessoal que pode ser adaptado à sua realidade. Bons estudos! 🧬
